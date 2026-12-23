@@ -16,3 +16,33 @@ def snapshot(records: tuple[Record, ...], account: str, as_of: datetime) -> tupl
         record for record in records
         if record.account == account and record.visible_at <= as_of
     )
+
+
+@dataclass(frozen=True)
+class Job(Record):
+    destination: str
+
+
+@dataclass(frozen=True)
+class DeliveryFact(Record):
+    job: str
+
+
+@dataclass(frozen=True)
+class Retry(DeliveryFact):
+    due: datetime
+
+
+@dataclass(frozen=True)
+class Receipt(DeliveryFact):
+    pass
+
+
+@dataclass(frozen=True)
+class ScheduleChange(Record):
+    next_run: datetime
+
+
+@dataclass(frozen=True)
+class EmptyJobSearch(Record):
+    """Authoritative empty result, current through visible_at."""

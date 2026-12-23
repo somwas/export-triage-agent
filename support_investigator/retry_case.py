@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from .replay import Record, snapshot
+from .replay import DeliveryFact, Job, Receipt, Record, Retry, snapshot
 
 
 def case_time(clock_time: str) -> datetime:
@@ -10,11 +10,11 @@ def case_time(clock_time: str) -> datetime:
 
 
 ATTEMPTS = (
-    Record("E17", "Atlas", case_time("02:04"), "Finance export generated"),
-    Record("A1", "Atlas", case_time("02:05"), "Delivery timed out"),
-    Record("A2", "Atlas", case_time("02:05"), "Retry due at 02:10 UTC"),
+    Job("E17", "Atlas", case_time("02:04"), "Finance export generated", "Finance"),
+    DeliveryFact("A1", "Atlas", case_time("02:05"), "Delivery timed out", "E17"),
+    Retry("A2", "Atlas", case_time("02:05"), "Retry due at 02:10 UTC", "E17", case_time("02:10")),
 )
-RECEIPT = Record("R8", "Atlas", case_time("02:09:58"), "Finance destination accepted E17")
+RECEIPT = Receipt("R8", "Atlas", case_time("02:09:58"), "Finance destination accepted E17", "E17")
 EVENT = Record("V8", "Atlas", case_time("02:10:02"), "Worker received delivery event for E17/A2/R8")
 
 
