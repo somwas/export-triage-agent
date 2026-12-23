@@ -1,4 +1,4 @@
-# Export Investigator
+# Export Triage Agent
 
 A support investigation project for missing scheduled exports. The first working feature replays a delivery retry using only the evidence available at each decision point. It models the time a receipt becomes readable separately from the time the worker receives its notification.
 
