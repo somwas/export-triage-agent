@@ -24,7 +24,7 @@ python -m support_investigator.baseline retry --at 02:10
 python -m support_investigator.baseline missing --at 02:10
 ```
 
-The other scenarios are `schedule` and `ambiguous`. Each decision includes its evidence references. To inspect the single-call model baseline’s request for the same records, run:
+Run the module with `--help` to list the development scenarios. Each decision includes its evidence references. To inspect the single-call model baseline’s request for the same records, run:
 
 ```sh
 python -m support_investigator.single_call retry --at 02:06 --model gpt-4.1-mini --show-request
@@ -34,7 +34,7 @@ With an OpenAI API key configured in the environment as `OPENAI_API_KEY`, omit `
 
 ## Development
 
-Application code lives in `support_investigator/`, regression tests in `tests/`, and the design in `docs/`. The offline baseline covers three development tickets and an unresolved-retry variant. The planned LangGraph agent will be evaluated against this baseline and a fixed-input model.
+Application code lives in `support_investigator/`, regression tests in `tests/`, and the design in `docs/`. Run `python -m support_investigator.grading` to grade 13 decision points across 12 synthetic tickets. The grader checks the expected action, required and visible citations, deadline, and one known unsupported diagnosis. Human review is still needed for the meaning of free-text claims. The grading keys stay separate from model inputs. The planned LangGraph agent will be evaluated against this baseline and a fixed-input model.
 
 - [Development casebook](docs/support-investigation-casebook.md)
 - [Implementation plan](docs/support-investigator-implementation-plan.md)

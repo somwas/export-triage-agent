@@ -11,7 +11,8 @@ from urllib.request import Request, urlopen
 from .baseline import SCENARIOS, Decision, fixed_bundle
 from .replay import Record, Retry
 
-ACTIONS = ["wait", "clarify", "confirm_schedule", "confirm_delivery", "escalate", "refresh"]
+ACTIONS = ["wait", "clarify", "confirm_schedule", "confirm_delivery", "escalate", "refresh",
+           "check_access", "verify_destination", "inspect_generation"]
 SCHEMA = {
     "type": "object",
     "properties": {

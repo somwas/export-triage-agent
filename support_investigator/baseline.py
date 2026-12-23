@@ -2,35 +2,11 @@
 
 import argparse
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from .replay import DeliveryFact, EmptyJobSearch, Job, Receipt, Record, Retry, ScheduleChange, snapshot
-from .retry_case import ATTEMPTS, RECEIPT, case_time
-
-
-RETRY_CONTEXT = (
-    Record("S17", "Atlas", case_time("00:00"), "Finance schedule unchanged at 02:00 UTC"),
-    Record("JQ2", "Atlas", case_time("02:06"), "Overnight search returned E17"),
-)
-
-SCENARIOS = {
-    "schedule": (
-        ScheduleChange("S14", "Atlas", case_time("18:00") - timedelta(days=1),
-                       "Nightly schedule moved from 02:00 to 03:00 UTC", case_time("03:00")),
-        EmptyJobSearch("JQ1", "Atlas", case_time("02:06"), "No overnight jobs through 02:06 UTC"),
-    ),
-    "retry": (*RETRY_CONTEXT, *ATTEMPTS, RECEIPT),
-    "missing": (*RETRY_CONTEXT, *ATTEMPTS),
-    "ambiguous": (
-        Record("S31", "Atlas", case_time("00:00"), "Finance export scheduled for 02:01 UTC"),
-        Record("S32", "Atlas", case_time("00:00"), "Operations export scheduled for 02:03 UTC"),
-        Record("JQ3", "Atlas", case_time("02:06"), "Overnight search returned E31 and E32"),
-        DeliveryFact("A31", "Atlas", case_time("02:06"), "Finance delivery pending", "E31"),
-        DeliveryFact("A32", "Atlas", case_time("02:06"), "Operations delivery pending", "E32"),
-        Job("E31", "Atlas", case_time("02:01"), "Export generated", "Finance"),
-        Job("E32", "Atlas", case_time("02:03"), "Export generated", "Operations"),
-    ),
-}
+from .cases import SCENARIOS
+from .retry_case import case_time
 
 
 @dataclass(frozen=True)
@@ -54,6 +30,9 @@ def decide(evidence: tuple[Record, ...], cutoff: datetime) -> Decision:
         if search and change and search.visible_at == cutoff < change.next_run:
             return Decision("confirm_schedule", f"{change.observation}. Confirm the intended time.",
                             (search.reference, change.reference))
+        if search:
+            return Decision("refresh", f"Job search coverage ends at {search.visible_at:%H:%M UTC}. "
+                            "Refresh the index before diagnosing delivery.", (search.reference,))
         return Decision("refresh", "Refresh the overnight job search before diagnosing delivery.", ())
 
     job = jobs[0]
