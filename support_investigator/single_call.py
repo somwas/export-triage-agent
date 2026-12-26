@@ -48,7 +48,11 @@ def decode_response(response: dict, records: tuple[Record, ...], cutoff: datetim
              for part in item["content"] if part["type"] == "output_text"]
     if response.get("status") != "completed" or len(parts) != 1:
         raise ValueError("Model did not return a complete decision")
-    data = json.loads(parts[0])
+    return decode_decision(parts[0], records, cutoff)
+
+
+def decode_decision(text: str, records: tuple[Record, ...], cutoff: datetime) -> Decision:
+    data = json.loads(text)
     refs = data["references"]
     if not isinstance(refs, list) or not set(refs).issubset(r.reference for r in records):
         raise ValueError("Unknown evidence citation")

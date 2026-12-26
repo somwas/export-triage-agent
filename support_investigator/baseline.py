@@ -4,8 +4,9 @@ import argparse
 from dataclasses import dataclass
 from datetime import datetime
 
-from .replay import DeliveryFact, EmptyJobSearch, Job, Receipt, Record, Retry, ScheduleChange, snapshot
+from .replay import DeliveryFact, EmptyJobSearch, Job, Receipt, Record, Retry, ScheduleChange
 from .cases import SCENARIOS
+from .evidence import FixtureTools, materialize
 from .retry_case import case_time
 
 
@@ -52,7 +53,7 @@ def decide(evidence: tuple[Record, ...], cutoff: datetime) -> Decision:
 
 def fixed_bundle(scenario: str, clock_time: str) -> tuple[tuple[Record, ...], datetime]:
     cutoff = case_time(clock_time)
-    return snapshot(SCENARIOS[scenario], "Atlas", cutoff), cutoff
+    return materialize(FixtureTools(SCENARIOS[scenario], "Atlas", cutoff)), cutoff
 
 
 def investigate(scenario: str, clock_time: str) -> Decision:

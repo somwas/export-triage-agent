@@ -38,3 +38,34 @@ Application code lives in `support_investigator/`, regression tests in `tests/`,
 
 - [Development casebook](docs/support-investigation-casebook.md)
 - [Implementation plan](docs/support-investigator-implementation-plan.md)
+
+## Exercise the PostgreSQL evidence path
+
+From the repository root, use a local disposable database:
+
+```sh
+docker compose up -d --wait postgres
+python -m venv .venv
+.venv/bin/python -m pip install -r requirements-postgres.txt
+export TRIAGE_TEST_DSN=postgresql://postgres:localdev@127.0.0.1:15432/postgres
+.venv/bin/python -m unittest discover -s tests -v
+.venv/bin/python -m support_investigator.export_demo delayed-retry
+```
+
+The demo generates a CSV and sends it to a controlled destination backed by PostgreSQL. It prints scoped evidence decisions at two simulated times and the committed events. Choose `success`, `rejected`, or `timeout` for the other outcomes. Each run uses an isolated demo account. Integration tests use temporary schemas. Without the DSN, unittest skips the database tests.
+
+## Reproduce the single-call comparison
+
+On 12 synthetic tickets (13 decision points), rules passed 10/13 and the local 0.5B model passed 0/13 automated checks. Seven model outputs gave a deadline for an action other than waiting, two exhausted the output limit, one cited unknown evidence, and the other three chose the wrong action. These counts apply to this model, prompt, output contract and development set.
+
+The [development run](evaluations/development-baselines.jsonl) records one local inference and one rules decision per cutoff, using the same frozen evidence. Start llama.cpp server build b6766 with Qwen2.5-0.5B-Instruct Q4_K_M and run the comparison in another terminal:
+
+```sh
+llama-server -m qwen2.5-0.5b-instruct-q4_k_m.gguf -a qwen2.5-0.5b-instruct --port 18080 -t 3 -c 2048 -ngl 0
+python -m support_investigator.compare > comparison.jsonl
+```
+
+Model file SHA-256: `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db`. The runner fixes the seed, temperature and output schema and retains failed decisions. Each row includes an input digest, retrieval time and evidence count, inference latency, token usage, raw model answer and grading errors. The same local data read supplies both methods. Local CPU inference incurs no provider token fee; host compute cost is unmeasured.
+
+- [Model weights](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF)
+- [llama.cpp build](https://github.com/ggml-org/llama.cpp/releases/tag/b6766)

@@ -46,3 +46,13 @@ class ScheduleChange(Record):
 @dataclass(frozen=True)
 class EmptyJobSearch(Record):
     """Authoritative empty result, current through visible_at."""
+
+
+@dataclass(frozen=True)
+class Schedule(Record):
+    """A time-stamped operational configuration."""
+
+
+@dataclass(frozen=True)
+class JobIndex(Record):
+    """A recorded job-index read."""

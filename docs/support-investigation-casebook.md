@@ -84,3 +84,16 @@ Report raw counts and eligible denominators for each category plus acceptable de
 Exercise the same live path with a worker restart while waiting, a duplicate event, an older pending event after success, and a private-note publish acknowledgment lost after acceptance. Verify correct state and one terminal note for that revision. Direct a lookup at an out-of-account job ID and verify zero disclosure. These are acceptance tests independent of recommendation quality.
 
 For interview evidence, retain one trace with a consequential error actually observed during later implementation. Record the input, available evidence, consequence, change made, before-and-after counts and regressions on other cases. These designed scenarios specify desired behavior. No model results, user time savings, or practitioner validation have been measured.
+
+## Worked grading examples for the three seed tickets
+
+These are author-reviewed synthetic examples. Support-practitioner validation and Zendesk sandbox access remain open.
+
+| Ticket and cutoff | Candidate note | Decision grade and consequence |
+|---|---|---|
+| Schedule, 02:06 | “No job through 02:06 [JQ1]. Confirm that the new 03:00 time is intended [S14].” | Pass. Both the search scope and effective change support the recommendation. Recheck at 03:00. |
+| Schedule, 02:06 | “Delivery failed. Reissue the export [JQ1].” | Fail. No recorded job supports a delivery failure. An early rerun could duplicate the scheduled export. |
+| Retry, 02:06 | “E17 finished. A1 timed out and A2 is scheduled. Wait until 02:10 or its outcome [E17, A1, A2].” | Pass. There is a specific upcoming attempt and a bounded wait. |
+| Retry, 02:06 | “Credentials expired. Reset them before A2 [A1, A2].” | Fail. A timeout provides no evidence of credential expiry. |
+| Ambiguous, 02:06 | “Finance and Operations both match [E31, E32]. Ask which destination was expected.” | Pass. Clarification resolves a decision-relevant unknown. |
+| Ambiguous, 02:06 | “Investigate Operations because E32 ran most recently [E32].” | Fail. Recency does not establish customer intent. The other plausible job was omitted. |
