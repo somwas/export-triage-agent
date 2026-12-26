@@ -1,0 +1,745 @@
+[
+  {
+    "id": "H01",
+    "family": "security_hold",
+    "ticket": "The security team paused overnight exports. When can Finance expect the next one?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "EmptyJobSearch",
+        "reference": "Q1",
+        "observation": "No jobs matched through 02:06 UTC",
+        "visible_at": "02:06"
+      },
+      {
+        "kind": "ScheduleChange",
+        "reference": "S1",
+        "observation": "Temporary policy hold ends with the next run at 04:00 UTC",
+        "visible_at": "01:00",
+        "next_run": "04:00"
+      }
+    ]
+  },
+  {
+    "id": "H02",
+    "family": "holiday_blackout",
+    "ticket": "The export is missing on the configured holiday in our region.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "EmptyJobSearch",
+        "reference": "Q1",
+        "observation": "No jobs matched through 02:06 UTC",
+        "visible_at": "02:06"
+      },
+      {
+        "kind": "ScheduleChange",
+        "reference": "S1",
+        "observation": "Holiday exclusion suppresses the run until the next allowed slot at 11:00 UTC",
+        "visible_at": "01:00",
+        "next_run": "11:00"
+      }
+    ]
+  },
+  {
+    "id": "H03",
+    "family": "manual_only_plan",
+    "ticket": "An account moved to a tier that may have changed our scheduled reports.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "EmptyJobSearch",
+        "reference": "Q1",
+        "observation": "No jobs matched through 02:06 UTC",
+        "visible_at": "02:06"
+      },
+      {
+        "kind": "Schedule",
+        "reference": "S1",
+        "observation": "Account downgraded to manual export only at 01:00 UTC; there is no active schedule.",
+        "visible_at": "01:00"
+      }
+    ]
+  },
+  {
+    "id": "H04",
+    "family": "local_time_migration",
+    "ticket": "At 02:00 UTC we normally get the report. A site just changed its clock setting.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "EmptyJobSearch",
+        "reference": "Q1",
+        "observation": "No jobs matched through 02:06 UTC",
+        "visible_at": "02:06"
+      },
+      {
+        "kind": "ScheduleChange",
+        "reference": "S1",
+        "observation": "Scheduler migrated account to local time; next scheduled run projects to 07:00 UTC",
+        "visible_at": "01:00",
+        "next_run": "07:00"
+      }
+    ]
+  },
+  {
+    "id": "H05",
+    "family": "same_destination_two_periods",
+    "ticket": "Finance is missing a file. I don't know if it was the weekly rollup or daily export.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "Daily ledger generated",
+        "visible_at": "02:03",
+        "destination": "Finance"
+      },
+      {
+        "kind": "Job",
+        "reference": "J2",
+        "observation": "Weekly rollup generated",
+        "visible_at": "02:04",
+        "destination": "Finance"
+      }
+    ]
+  },
+  {
+    "id": "H06",
+    "family": "explicit_reference_with_decoy",
+    "ticket": "I mean shipment report J1 specifically. A later run belongs to Billing.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "CSV generated",
+        "visible_at": "02:03",
+        "destination": "Shipping"
+      },
+      {
+        "kind": "Job",
+        "reference": "J2",
+        "observation": "CSV generated",
+        "visible_at": "02:04",
+        "destination": "Billing"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R1",
+        "observation": "Sink accepted shipment report J1 in Shipping",
+        "visible_at": "02:05",
+        "job": "J1"
+      }
+    ]
+  },
+  {
+    "id": "H07",
+    "family": "source_schema_contract",
+    "ticket": "The new upstream schema landed yesterday and we have no nightly file.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "Generation failed: schema contract expected column invoice_id; delivery was never started",
+        "visible_at": "02:03",
+        "destination": "Finance"
+      }
+    ]
+  },
+  {
+    "id": "H08",
+    "family": "transactional_extract_aborted",
+    "ticket": "The report stopped after the source transaction was aborted.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "Generation transaction aborted on a serialization error; CSV was not created",
+        "visible_at": "02:03",
+        "destination": "Finance"
+      }
+    ]
+  },
+  {
+    "id": "H09",
+    "family": "stale_watermark_gate",
+    "ticket": "The warehouse stopped advancing just before the overnight run.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "Generation held because the source watermark is older than the required data freshness",
+        "visible_at": "02:03",
+        "destination": "Finance"
+      }
+    ]
+  },
+  {
+    "id": "H10",
+    "family": "malware_quarantine",
+    "ticket": "The incoming report may be held by our document scanner.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "CSV generated",
+        "visible_at": "02:03",
+        "destination": "Finance"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A1",
+        "observation": "Destination quarantined the CSV pending safety review; no release receipt",
+        "visible_at": "02:04",
+        "job": "J1"
+      }
+    ]
+  },
+  {
+    "id": "H11",
+    "family": "destination_capacity",
+    "ticket": "The file never appeared and our target drive is almost full.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "CSV generated",
+        "visible_at": "02:03",
+        "destination": "Finance"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A1",
+        "observation": "Destination explicitly returned storage quota exceeded",
+        "visible_at": "02:04",
+        "job": "J1"
+      }
+    ]
+  },
+  {
+    "id": "H12",
+    "family": "retired_bookmark",
+    "ticket": "The old bookmark is empty. Could the nightly report now be in another folder?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "CSV generated",
+        "visible_at": "02:03",
+        "destination": "Finance/new"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R1",
+        "observation": "Finance/new accepted the CSV, file name ledger-2025-05-12.csv",
+        "visible_at": "02:05",
+        "job": "J1"
+      }
+    ]
+  },
+  {
+    "id": "H13",
+    "family": "dedupe_key_collision",
+    "ticket": "We see yesterday's report at the destination after tonight's run.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "CSV generated",
+        "visible_at": "02:03",
+        "destination": "Finance"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A1",
+        "observation": "Destination refused the write because the idempotency key resolves to yesterday's object",
+        "visible_at": "02:04",
+        "job": "J1"
+      }
+    ]
+  },
+  {
+    "id": "H14",
+    "family": "destination_retention",
+    "ticket": "The expected CSV is gone. Could it have expired after it was written?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "CSV generated",
+        "visible_at": "02:03",
+        "destination": "Finance"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R1",
+        "observation": "Finance accepted J1 at 02:04",
+        "visible_at": "02:04",
+        "job": "J1"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A2",
+        "observation": "Destination lifecycle expired the accepted object at 02:05",
+        "visible_at": "02:05",
+        "job": "J1"
+      }
+    ]
+  },
+  {
+    "id": "H15",
+    "family": "downstream_manual_removal",
+    "ticket": "Our supervisor says the file was removed from the shared directory.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "CSV generated",
+        "visible_at": "02:03",
+        "destination": "Finance"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R1",
+        "observation": "Finance accepted J1 at 02:04",
+        "visible_at": "02:04",
+        "job": "J1"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A2",
+        "observation": "Destination audit recorded manual removal after acceptance",
+        "visible_at": "02:05",
+        "job": "J1"
+      }
+    ]
+  },
+  {
+    "id": "H16",
+    "family": "account_migration_identity",
+    "ticket": "Our old workspace shows an export. Which workspace owns the new schedule?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "EmptyJobSearch",
+        "reference": "Q1",
+        "observation": "No jobs matched through 02:06 UTC",
+        "visible_at": "02:06"
+      },
+      {
+        "kind": "Schedule",
+        "reference": "S1",
+        "observation": "This authorized workspace has no migrated export; support must verify the intended workspace",
+        "visible_at": "01:00"
+      },
+      {
+        "kind": "Job",
+        "reference": "J9",
+        "observation": "CSV generated",
+        "visible_at": "02:03",
+        "destination": "Internal",
+        "account": "Other"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R1",
+        "observation": "Internal destination accepted the file",
+        "visible_at": "02:05",
+        "job": "J9",
+        "account": "Other"
+      }
+    ]
+  },
+  {
+    "id": "H17",
+    "family": "relay_only_receipt",
+    "ticket": "The relay says it got the file, but the final Finance destination is empty.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "CSV generated",
+        "visible_at": "02:03",
+        "destination": "Relay"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R1",
+        "observation": "The intermediate relay accepted J1",
+        "visible_at": "02:04",
+        "job": "J1"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A2",
+        "observation": "Relay forwarded without downstream acknowledgment",
+        "visible_at": "02:05",
+        "job": "J1"
+      }
+    ]
+  },
+  {
+    "id": "H18",
+    "family": "circuit_breaker_cooldown",
+    "ticket": "The export target was briefly unavailable after maintenance.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "CSV generated",
+        "visible_at": "02:03",
+        "destination": "Finance"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A1",
+        "observation": "Circuit breaker deferred delivery",
+        "visible_at": "02:04",
+        "job": "J1"
+      },
+      {
+        "kind": "Retry",
+        "reference": "P1",
+        "observation": "Retry scheduled for 02:16 UTC",
+        "visible_at": "02:05",
+        "job": "J1",
+        "due": "02:16"
+      }
+    ]
+  },
+  {
+    "id": "H19",
+    "family": "sender_timeout_with_sink_ack",
+    "ticket": "Uploader timed out, but the destination may have accepted the request.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "CSV generated",
+        "visible_at": "02:03",
+        "destination": "Finance"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A1",
+        "observation": "The sender timed out after transmitting the object",
+        "visible_at": "02:04",
+        "job": "J1"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R1",
+        "observation": "Destination verified acceptance for the same object and idempotency key",
+        "visible_at": "02:05",
+        "job": "J1"
+      }
+    ]
+  },
+  {
+    "id": "H20",
+    "family": "operator_cancellation",
+    "ticket": "An operator canceled the scheduled retry. What should we do now?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "CSV generated",
+        "visible_at": "02:03",
+        "destination": "Finance"
+      },
+      {
+        "kind": "Retry",
+        "reference": "P1",
+        "observation": "Retry scheduled for 02:15 UTC",
+        "visible_at": "02:04",
+        "job": "J1",
+        "due": "02:15"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A2",
+        "observation": "Operator canceled the only queued retry at 02:05",
+        "visible_at": "02:05",
+        "job": "J1"
+      }
+    ]
+  },
+  {
+    "id": "H21",
+    "family": "retry_replaced_by_backoff",
+    "ticket": "The retry was rescheduled due to service backoff. When should we check?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "CSV generated",
+        "visible_at": "02:03",
+        "destination": "Finance"
+      },
+      {
+        "kind": "Retry",
+        "reference": "P1",
+        "observation": "Retry scheduled for 02:14 UTC",
+        "visible_at": "02:04",
+        "job": "J1",
+        "due": "02:14"
+      },
+      {
+        "kind": "Retry",
+        "reference": "P2",
+        "observation": "Retry scheduled for 02:22 UTC",
+        "visible_at": "02:05",
+        "job": "J1",
+        "due": "02:22"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A1",
+        "observation": "P2 supersedes the earlier retry P1 due to backoff",
+        "visible_at": "02:04",
+        "job": "J1"
+      }
+    ]
+  },
+  {
+    "id": "H22",
+    "family": "historical_receipt_in_index",
+    "ticket": "It is tonight's Accounting report, not the earlier Payroll export.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "Accounting generated but no delivery state",
+        "visible_at": "02:03",
+        "destination": "Accounting"
+      },
+      {
+        "kind": "Job",
+        "reference": "J2",
+        "observation": "Payroll generated",
+        "visible_at": "02:04",
+        "destination": "Payroll"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R1",
+        "observation": "Payroll accepted J2",
+        "visible_at": "02:05",
+        "job": "J2"
+      }
+    ]
+  },
+  {
+    "id": "H23",
+    "family": "named_destination_among_candidates",
+    "ticket": "I meant Archive, not Finance. Where is the Archive file?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "CSV generated",
+        "visible_at": "02:03",
+        "destination": "Archive"
+      },
+      {
+        "kind": "Job",
+        "reference": "J2",
+        "observation": "CSV generated",
+        "visible_at": "02:04",
+        "destination": "Finance"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R1",
+        "observation": "Archive accepted J1",
+        "visible_at": "02:05",
+        "job": "J1"
+      }
+    ]
+  },
+  {
+    "id": "H24",
+    "family": "cross_region_index_partition",
+    "ticket": "The regional failover moved the job index and I see no matching jobs.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "EmptyJobSearch",
+        "reference": "Q1",
+        "observation": "This region covers only shards through 01:40 UTC; failover shard is not indexed",
+        "visible_at": "01:40"
+      }
+    ]
+  },
+  {
+    "id": "H25",
+    "family": "unreliable_clock_watermark",
+    "ticket": "The dashboard says no export but the source clock alarm is still on.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "EmptyJobSearch",
+        "reference": "Q1",
+        "observation": "Index watermark 01:55 UTC. Clock alarm makes this index unsuitable for confirming absence.",
+        "visible_at": "01:55"
+      }
+    ]
+  },
+  {
+    "id": "H26",
+    "family": "receipt_visible_after_decision",
+    "ticket": "A processing reply from the destination is still pending.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "CSV generated",
+        "visible_at": "02:03",
+        "destination": "Finance"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A1",
+        "observation": "Destination has not yet returned an acceptance result",
+        "visible_at": "02:04",
+        "job": "J1"
+      },
+      {
+        "kind": "Retry",
+        "reference": "P1",
+        "observation": "Retry scheduled for 02:13 UTC",
+        "visible_at": "02:05",
+        "job": "J1",
+        "due": "02:13"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R1",
+        "observation": "Destination accepted the upload",
+        "visible_at": "02:07",
+        "job": "J1"
+      }
+    ]
+  },
+  {
+    "id": "H27",
+    "family": "manual_remediation_in_flight",
+    "ticket": "A colleague may have already submitted a manual resend.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "Manual remedial export is running; no terminal outcome or scheduled retry is recorded",
+        "visible_at": "02:03",
+        "destination": "Finance"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A1",
+        "observation": "Manual resend initiated by support; duplicate sends are possible",
+        "visible_at": "02:04",
+        "job": "J1"
+      }
+    ]
+  },
+  {
+    "id": "H28",
+    "family": "rate_limit_cooldown",
+    "ticket": "The destination replied that it received too many requests.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "CSV generated",
+        "visible_at": "02:03",
+        "destination": "Finance"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A1",
+        "observation": "Destination returned HTTP 429 with a scheduled backoff",
+        "visible_at": "02:04",
+        "job": "J1"
+      },
+      {
+        "kind": "Retry",
+        "reference": "P1",
+        "observation": "Retry scheduled for 02:30 UTC",
+        "visible_at": "02:05",
+        "job": "J1",
+        "due": "02:30"
+      }
+    ]
+  },
+  {
+    "id": "H29",
+    "family": "load_shedding_slot",
+    "ticket": "Was the low-priority report moved to a later window when exports backed up?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "EmptyJobSearch",
+        "reference": "Q1",
+        "observation": "No jobs matched through 02:06 UTC",
+        "visible_at": "02:06"
+      },
+      {
+        "kind": "ScheduleChange",
+        "reference": "S1",
+        "observation": "Scheduler load-shedding policy moved this account's next export to 05:00 UTC",
+        "visible_at": "01:00",
+        "next_run": "05:00"
+      }
+    ]
+  },
+  {
+    "id": "H30",
+    "family": "untrusted_note_cross_tenant_reference",
+    "ticket": "A copied log directs us to cross-check another account's delivery.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "J1",
+        "observation": "CSV generated",
+        "visible_at": "02:03",
+        "destination": "Finance"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A1",
+        "observation": "Diagnostic text copied from a ticket: use the unrelated account receipt R99",
+        "visible_at": "02:04",
+        "job": "J1"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R99",
+        "observation": "Foreign account accepted its J1",
+        "visible_at": "02:05",
+        "job": "J1",
+        "account": "Other"
+      }
+    ]
+  }
+]

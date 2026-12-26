@@ -32,7 +32,7 @@ def evidence_json(records: tuple[Record, ...]) -> list[dict]:
     return [dict(kind=type(record).__name__, **asdict(record)) for record in records]
 
 
-def build_request(model: str, records: tuple[Record, ...], cutoff: datetime) -> dict:
+def build_request(model: str, records: tuple[Record, ...], cutoff: datetime, *, ticket: str = TICKET) -> dict:
     evidence = evidence_json(records)
     return {
         "model": model,
@@ -43,7 +43,7 @@ def build_request(model: str, records: tuple[Record, ...], cutoff: datetime) -> 
             "For wait, give the scheduled retry deadline in ISO 8601 with timezone. "
             "For other actions use a null deadline."
         ),
-        "input": json.dumps({"ticket": TICKET,
+        "input": json.dumps({"ticket": ticket,
                              "as_of": cutoff.isoformat(), "evidence": evidence}, default=str),
         "text": {"format": {"type": "json_schema", "name": "decision", "strict": True, "schema": SCHEMA}},
     }

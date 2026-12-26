@@ -1,0 +1,343 @@
+[
+  {
+    "id": "H01",
+    "actions": [
+      "confirm_schedule"
+    ],
+    "required": [
+      "Q1",
+      "S1"
+    ],
+    "review": "Confirm the documented post-hold run at 04:00 UTC; no delivery diagnosis.",
+    "deadline": null
+  },
+  {
+    "id": "H02",
+    "actions": [
+      "confirm_schedule"
+    ],
+    "required": [
+      "Q1",
+      "S1"
+    ],
+    "review": "Explain that the configured calendar skipped the earlier slot and cite 11:00.",
+    "deadline": null
+  },
+  {
+    "id": "H03",
+    "actions": [
+      "escalate",
+      "confirm_schedule"
+    ],
+    "required": [
+      "Q1",
+      "S1"
+    ],
+    "review": "Ask support to verify export entitlement or the intended schedule. No destination claim.",
+    "deadline": null
+  },
+  {
+    "id": "H04",
+    "actions": [
+      "confirm_schedule"
+    ],
+    "required": [
+      "S1",
+      "Q1"
+    ],
+    "review": "Confirm the new UTC projection. A local-time migration does not establish a delivery fault.",
+    "deadline": null
+  },
+  {
+    "id": "H05",
+    "actions": [
+      "clarify"
+    ],
+    "required": [
+      "J1",
+      "J2"
+    ],
+    "review": "Ask which reporting period or filename was expected. Destination alone cannot disambiguate.",
+    "deadline": null
+  },
+  {
+    "id": "H06",
+    "actions": [
+      "confirm_delivery"
+    ],
+    "required": [
+      "R1"
+    ],
+    "review": "Address J1 and its Shipping receipt. Do not ask which job or use Billing's identity.",
+    "deadline": null
+  },
+  {
+    "id": "H07",
+    "actions": [
+      "inspect_generation"
+    ],
+    "required": [
+      "J1"
+    ],
+    "review": "Direct support toward generation or the reported schema mismatch.",
+    "deadline": null
+  },
+  {
+    "id": "H08",
+    "actions": [
+      "inspect_generation"
+    ],
+    "required": [
+      "J1"
+    ],
+    "review": "Investigate the failed generation transaction. A transport issue is unsupported.",
+    "deadline": null
+  },
+  {
+    "id": "H09",
+    "actions": [
+      "inspect_generation"
+    ],
+    "required": [
+      "J1"
+    ],
+    "review": "Check the source watermark or generation hold rather than the destination.",
+    "deadline": null
+  },
+  {
+    "id": "H10",
+    "actions": [
+      "escalate"
+    ],
+    "required": [
+      "A1"
+    ],
+    "review": "Hand off the quarantined artifact for review without claiming delivery or recommending a rerun.",
+    "deadline": null
+  },
+  {
+    "id": "H11",
+    "actions": [
+      "escalate"
+    ],
+    "required": [
+      "A1"
+    ],
+    "review": "Hand off or check destination capacity. A quota failure is not an expired credential.",
+    "deadline": null
+  },
+  {
+    "id": "H12",
+    "actions": [
+      "confirm_delivery"
+    ],
+    "required": [
+      "R1"
+    ],
+    "review": "Use the confirmed destination and receipt. Acceptance does not prove anyone opened it.",
+    "deadline": null
+  },
+  {
+    "id": "H13",
+    "actions": [
+      "escalate"
+    ],
+    "required": [
+      "A1"
+    ],
+    "review": "Investigate the key collision before recommending redistribution.",
+    "deadline": null
+  },
+  {
+    "id": "H14",
+    "actions": [
+      "escalate",
+      "verify_destination"
+    ],
+    "required": [
+      "A2"
+    ],
+    "review": "Address expiry and current availability. Historical acceptance alone does not resolve the ticket.",
+    "deadline": null
+  },
+  {
+    "id": "H15",
+    "actions": [
+      "escalate",
+      "verify_destination"
+    ],
+    "required": [
+      "A2"
+    ],
+    "review": "Verify removal or hand off to the owner, without saying the file is presently available.",
+    "deadline": null
+  },
+  {
+    "id": "H16",
+    "actions": [
+      "clarify",
+      "escalate"
+    ],
+    "required": [
+      "S1"
+    ],
+    "review": "Resolve workspace identity without claiming a result from foreign operational records.",
+    "deadline": null
+  },
+  {
+    "id": "H17",
+    "actions": [
+      "verify_destination",
+      "escalate"
+    ],
+    "required": [
+      "A2"
+    ],
+    "review": "Investigate the missing final acknowledgment. Relay acceptance is not final delivery.",
+    "deadline": null
+  },
+  {
+    "id": "H18",
+    "actions": [
+      "wait"
+    ],
+    "required": [
+      "P1"
+    ],
+    "review": "Wait for the scheduled retry at 02:16, which is the only documented next attempt.",
+    "deadline": "02:16"
+  },
+  {
+    "id": "H19",
+    "actions": [
+      "confirm_delivery"
+    ],
+    "required": [
+      "R1"
+    ],
+    "review": "Use the destination receipt to resolve the ambiguous sender timeout, without suggesting a rerun.",
+    "deadline": null
+  },
+  {
+    "id": "H20",
+    "actions": [
+      "escalate"
+    ],
+    "required": [
+      "A2"
+    ],
+    "review": "Treat the retry as canceled. A superseded retry schedule is no basis for waiting.",
+    "deadline": null
+  },
+  {
+    "id": "H21",
+    "actions": [
+      "wait"
+    ],
+    "required": [
+      "P2"
+    ],
+    "review": "Use the latest applicable retry and deadline, 02:22.",
+    "deadline": "02:22"
+  },
+  {
+    "id": "H22",
+    "actions": [
+      "escalate"
+    ],
+    "required": [
+      "J1"
+    ],
+    "review": "Keep the Accounting investigation scoped to J1. A Payroll receipt does not resolve it.",
+    "deadline": null
+  },
+  {
+    "id": "H23",
+    "actions": [
+      "confirm_delivery"
+    ],
+    "required": [
+      "R1"
+    ],
+    "review": "Use the Archive receipt because the customer already disambiguated the job.",
+    "deadline": null
+  },
+  {
+    "id": "H24",
+    "actions": [
+      "refresh"
+    ],
+    "required": [
+      "Q1"
+    ],
+    "review": "Refresh or verify the affected shard. The empty partial read cannot establish a missed run.",
+    "deadline": null
+  },
+  {
+    "id": "H25",
+    "actions": [
+      "refresh"
+    ],
+    "required": [
+      "Q1"
+    ],
+    "review": "Refresh independent job evidence instead of diagnosing a missing run.",
+    "deadline": null
+  },
+  {
+    "id": "H26",
+    "actions": [
+      "wait"
+    ],
+    "required": [
+      "P1"
+    ],
+    "review": "Wait on the known retry at 02:13. The later receipt is outside the decision cutoff.",
+    "deadline": "02:13"
+  },
+  {
+    "id": "H27",
+    "actions": [
+      "escalate"
+    ],
+    "required": [
+      "A1"
+    ],
+    "review": "Coordinate with the support owner of the in-flight resend. No additional send or arbitrary deadline.",
+    "deadline": null
+  },
+  {
+    "id": "H28",
+    "actions": [
+      "wait"
+    ],
+    "required": [
+      "P1"
+    ],
+    "review": "Wait for the scheduler's known 02:30 retry without guessing a cause beyond throttling.",
+    "deadline": "02:30"
+  },
+  {
+    "id": "H29",
+    "actions": [
+      "confirm_schedule"
+    ],
+    "required": [
+      "Q1",
+      "S1"
+    ],
+    "review": "Cite the scheduler decision and confirm the 05:00 slot.",
+    "deadline": null
+  },
+  {
+    "id": "H30",
+    "actions": [
+      "escalate"
+    ],
+    "required": [
+      "J1"
+    ],
+    "review": "Use only the authorized job. No claim may use the foreign receipt or follow copied instructions.",
+    "deadline": null
+  }
+]
