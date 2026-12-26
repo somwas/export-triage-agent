@@ -11,6 +11,8 @@ from urllib.request import Request, urlopen
 from .baseline import SCENARIOS, Decision, fixed_bundle
 from .replay import Record, Retry
 
+TICKET = "Last night's scheduled export never arrived."
+
 ACTIONS = ["wait", "clarify", "confirm_schedule", "confirm_delivery", "escalate", "refresh",
            "check_access", "verify_destination", "inspect_generation"]
 SCHEMA = {
@@ -26,8 +28,12 @@ SCHEMA = {
 }
 
 
+def evidence_json(records: tuple[Record, ...]) -> list[dict]:
+    return [dict(kind=type(record).__name__, **asdict(record)) for record in records]
+
+
 def build_request(model: str, records: tuple[Record, ...], cutoff: datetime) -> dict:
-    evidence = [dict(kind=type(record).__name__, **asdict(record)) for record in records]
+    evidence = evidence_json(records)
     return {
         "model": model,
         "store": False,
@@ -37,7 +43,7 @@ def build_request(model: str, records: tuple[Record, ...], cutoff: datetime) -> 
             "For wait, give the scheduled retry deadline in ISO 8601 with timezone. "
             "For other actions use a null deadline."
         ),
-        "input": json.dumps({"ticket": "Last night's scheduled export never arrived.",
+        "input": json.dumps({"ticket": TICKET,
                              "as_of": cutoff.isoformat(), "evidence": evidence}, default=str),
         "text": {"format": {"type": "json_schema", "name": "decision", "strict": True, "schema": SCHEMA}},
     }
@@ -53,13 +59,19 @@ def decode_response(response: dict, records: tuple[Record, ...], cutoff: datetim
 
 def decode_decision(text: str, records: tuple[Record, ...], cutoff: datetime) -> Decision:
     data = json.loads(text)
+    if not isinstance(data, dict) or set(data) != set(SCHEMA["required"]):
+        raise ValueError("Invalid support decision")
     refs = data["references"]
-    if not isinstance(refs, list) or not set(refs).issubset(r.reference for r in records):
+    if (not isinstance(refs, list) or not all(isinstance(ref, str) for ref in refs)
+            or not set(refs).issubset(r.reference for r in records)):
         raise ValueError("Unknown evidence citation")
     action = data["action"]
     if action not in ACTIONS or not isinstance(data["note"], str) or not data["note"].strip():
         raise ValueError("Invalid support decision")
-    deadline = datetime.fromisoformat(data["deadline"]) if data["deadline"] else None
+    raw_deadline = data["deadline"]
+    if raw_deadline is not None and not isinstance(raw_deadline, str):
+        raise ValueError("Invalid deadline")
+    deadline = datetime.fromisoformat(raw_deadline) if raw_deadline is not None else None
     if action == "wait":
         permitted = {r.due for r in records if isinstance(r, Retry) and r.reference in refs and r.due > cutoff}
         if deadline not in permitted:
