@@ -72,3 +72,16 @@ class HeldoutProtocolTests(unittest.TestCase):
             result = paired(case, key, "test", 18082)
         self.assertEqual(captured, [(case["ticket"], ("Q1", "S1")), (case["ticket"], ("Q1",))])
         self.assertEqual(result["agent"]["visible"], result["same_evidence"]["visible"])
+
+    def test_recorded_summary_is_reproducible_from_the_reviewed_thirty_cases(self):
+        from support_investigator.evaluation_review import summarize
+        from support_investigator.heldout import ROOT
+
+        rows = list(map(json.loads, (ROOT / "heldout-v1-results.jsonl").read_text().splitlines()))
+        keys = {case["id"]: key for case, key in load_cases()}
+        validate_rows(rows, keys)
+        review = json.loads((ROOT / "heldout-v1-review.json").read_text())
+        reviewed = summarize(rows, keys, review)
+        self.assertEqual(reviewed, json.loads((ROOT / "heldout-v1-summary.json").read_text()))
+        self.assertEqual({m: x["passed"] for m, x in reviewed["methods"].items()},
+                         {"rules": 17, "fixed": 0, "agent": 0, "same_evidence": 0})

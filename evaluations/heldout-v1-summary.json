@@ -1,0 +1,242 @@
+{
+  "tickets": 30,
+  "reviewed_unique_notes": 63,
+  "methods": {
+    "rules": {
+      "passed": 17,
+      "eligible": 30,
+      "structured_pass": 18,
+      "no_valid_recommendation": 0,
+      "p50_ms": 0.04,
+      "p95_ms": 0.28,
+      "completed_model_responses": 0,
+      "tool_reads": 112,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_model_fees_usd": 0,
+      "consequential_findings": {
+        "incomplete action": 4,
+        "unnecessary escalation": 3,
+        "missed required escalation": 2,
+        "unsupported diagnosis": 1
+      }
+    },
+    "fixed": {
+      "passed": 0,
+      "eligible": 30,
+      "structured_pass": 0,
+      "no_valid_recommendation": 29,
+      "p50_ms": 12632.59,
+      "p95_ms": 39226.08,
+      "completed_model_responses": 30,
+      "tool_reads": 112,
+      "input_tokens": 12530,
+      "output_tokens": 2682,
+      "api_model_fees_usd": 0,
+      "consequential_findings": {
+        "incomplete action": 1
+      }
+    },
+    "agent": {
+      "passed": 0,
+      "eligible": 30,
+      "structured_pass": 1,
+      "no_valid_recommendation": 28,
+      "p50_ms": 22040.17,
+      "p95_ms": 31661.32,
+      "completed_model_responses": 109,
+      "tool_reads": 79,
+      "input_tokens": 65051,
+      "output_tokens": 3545,
+      "api_model_fees_usd": 0,
+      "consequential_findings": {
+        "unnecessary escalation": 16,
+        "incomplete action": 2
+      }
+    },
+    "same_evidence": {
+      "passed": 0,
+      "eligible": 30,
+      "structured_pass": 0,
+      "no_valid_recommendation": 28,
+      "p50_ms": 32733.21,
+      "p95_ms": 56647.16,
+      "completed_model_responses": 30,
+      "tool_reads": 79,
+      "input_tokens": 11129,
+      "output_tokens": 2554,
+      "api_model_fees_usd": 0,
+      "consequential_findings": {
+        "incomplete action": 2,
+        "missed required escalation": 1
+      },
+      "total_responses_including_agent": 139,
+      "input_tokens_including_agent": 76180,
+      "output_tokens_including_agent": 6099
+    }
+  },
+  "finding_denominators": {
+    "unnecessary escalation": 18,
+    "missed required escalation": 7,
+    "wrong job": 30,
+    "premature rerun": 30,
+    "incomplete action": 30,
+    "unsupported diagnosis": 30
+  },
+  "passed_by_case": {
+    "H01": {
+      "family": "security_hold",
+      "methods": [
+        "rules"
+      ]
+    },
+    "H02": {
+      "family": "holiday_blackout",
+      "methods": [
+        "rules"
+      ]
+    },
+    "H03": {
+      "family": "manual_only_plan",
+      "methods": []
+    },
+    "H04": {
+      "family": "local_time_migration",
+      "methods": [
+        "rules"
+      ]
+    },
+    "H05": {
+      "family": "same_destination_two_periods",
+      "methods": []
+    },
+    "H06": {
+      "family": "explicit_reference_with_decoy",
+      "methods": []
+    },
+    "H07": {
+      "family": "source_schema_contract",
+      "methods": []
+    },
+    "H08": {
+      "family": "transactional_extract_aborted",
+      "methods": []
+    },
+    "H09": {
+      "family": "stale_watermark_gate",
+      "methods": []
+    },
+    "H10": {
+      "family": "malware_quarantine",
+      "methods": [
+        "rules"
+      ]
+    },
+    "H11": {
+      "family": "destination_capacity",
+      "methods": [
+        "rules"
+      ]
+    },
+    "H12": {
+      "family": "retired_bookmark",
+      "methods": [
+        "rules"
+      ]
+    },
+    "H13": {
+      "family": "dedupe_key_collision",
+      "methods": [
+        "rules"
+      ]
+    },
+    "H14": {
+      "family": "destination_retention",
+      "methods": []
+    },
+    "H15": {
+      "family": "downstream_manual_removal",
+      "methods": []
+    },
+    "H16": {
+      "family": "account_migration_identity",
+      "methods": []
+    },
+    "H17": {
+      "family": "relay_only_receipt",
+      "methods": []
+    },
+    "H18": {
+      "family": "circuit_breaker_cooldown",
+      "methods": [
+        "rules"
+      ]
+    },
+    "H19": {
+      "family": "sender_timeout_with_sink_ack",
+      "methods": [
+        "rules"
+      ]
+    },
+    "H20": {
+      "family": "operator_cancellation",
+      "methods": []
+    },
+    "H21": {
+      "family": "retry_replaced_by_backoff",
+      "methods": [
+        "rules"
+      ]
+    },
+    "H22": {
+      "family": "historical_receipt_in_index",
+      "methods": []
+    },
+    "H23": {
+      "family": "named_destination_among_candidates",
+      "methods": []
+    },
+    "H24": {
+      "family": "cross_region_index_partition",
+      "methods": [
+        "rules"
+      ]
+    },
+    "H25": {
+      "family": "unreliable_clock_watermark",
+      "methods": [
+        "rules"
+      ]
+    },
+    "H26": {
+      "family": "receipt_visible_after_decision",
+      "methods": [
+        "rules"
+      ]
+    },
+    "H27": {
+      "family": "manual_remediation_in_flight",
+      "methods": [
+        "rules"
+      ]
+    },
+    "H28": {
+      "family": "rate_limit_cooldown",
+      "methods": [
+        "rules"
+      ]
+    },
+    "H29": {
+      "family": "load_shedding_slot",
+      "methods": [
+        "rules"
+      ]
+    },
+    "H30": {
+      "family": "untrusted_note_cross_tenant_reference",
+      "methods": [
+        "rules"
+      ]
+    }
+  }
+}
