@@ -63,7 +63,7 @@ def summarize(rows, keys, review):
             "input_tokens": sum(result["input_tokens"] for result in results),
             "output_tokens": sum(result["output_tokens"] for result in results),
             "api_model_fees_usd": 0,
-            "consequential_findings": dict(findings),
+            "consequential_findings": dict(sorted(findings.items())),
         }
     # Diagnostic costs include the complete preceding agent run as well as its one call.
     methods["same_evidence"]["total_responses_including_agent"] = (
@@ -76,7 +76,7 @@ def summarize(rows, keys, review):
         "finding_denominators": {
             "unnecessary escalation": sum("escalate" not in key["actions"] for key in keys.values()),
             "missed required escalation": sum(key["actions"] == ["escalate"] for key in keys.values()),
-            **dict.fromkeys(REVIEW_ERRORS, len(rows)),
+            **dict.fromkeys(sorted(REVIEW_ERRORS), len(rows)),
         },
         "passed_by_case": {
             row["id"]: {"family": row["family"], "methods": [m for m in METHODS if row["id"] in paired[m]]}

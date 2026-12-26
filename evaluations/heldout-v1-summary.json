@@ -16,8 +16,8 @@
       "api_model_fees_usd": 0,
       "consequential_findings": {
         "incomplete action": 4,
-        "unnecessary escalation": 3,
         "missed required escalation": 2,
+        "unnecessary escalation": 3,
         "unsupported diagnosis": 1
       }
     },
@@ -50,8 +50,8 @@
       "output_tokens": 3545,
       "api_model_fees_usd": 0,
       "consequential_findings": {
-        "unnecessary escalation": 16,
-        "incomplete action": 2
+        "incomplete action": 2,
+        "unnecessary escalation": 16
       }
     },
     "same_evidence": {
@@ -78,10 +78,10 @@
   "finding_denominators": {
     "unnecessary escalation": 18,
     "missed required escalation": 7,
-    "wrong job": 30,
-    "premature rerun": 30,
     "incomplete action": 30,
-    "unsupported diagnosis": 30
+    "premature rerun": 30,
+    "unsupported diagnosis": 30,
+    "wrong job": 30
   },
   "passed_by_case": {
     "H01": {
