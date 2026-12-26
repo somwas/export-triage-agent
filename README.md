@@ -1,6 +1,20 @@
 # Export Triage Agent
 
-A support investigation project for missing scheduled exports. The first working feature replays a delivery retry using only the evidence available at each decision point. It models the time a receipt becomes readable separately from the time the worker receives its notification.
+Export Triage Agent investigates missing scheduled exports and drafts evidence-backed private support notes. LangGraph selects account-scoped lookups. PostgreSQL checkpoints let an investigation resume on a delivery event or deadline.
+
+## Quick demo
+
+Run two scripted investigations and replay a real model failure without an API key or model server:
+
+```sh
+python -m venv .venv
+.venv/bin/python -m pip install -r requirements-agent.txt
+.venv/bin/python -m support_investigator.demo
+```
+
+- [Hiring walkthrough and architecture](docs/hiring-demo.md)
+- [Held-out benchmark](docs/heldout-evaluation.md)
+- [Recovery and timing](docs/recovery-and-timing.md)
 
 ## Run the replay
 
