@@ -29,7 +29,10 @@ def initialize(db):
         CREATE TABLE IF NOT EXISTS outbox (
             account text, job text, attempt text, outcome text NOT NULL,
             occurred_at timestamptz NOT NULL, retry_at timestamptz,
-            PRIMARY KEY(account, job, attempt), FOREIGN KEY(account,job) REFERENCES exports)
+            PRIMARY KEY(account, job, attempt), FOREIGN KEY(account,job) REFERENCES exports);
+        CREATE OR REPLACE VIEW terminal_delivery_events AS
+            SELECT account,job,attempt,outcome,occurred_at FROM outbox
+            WHERE outcome IN ('success', 'rejected') OR (outcome='timeout' AND retry_at IS NULL)
     """)
 
 

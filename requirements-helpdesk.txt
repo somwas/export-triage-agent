@@ -1,0 +1,5 @@
+-r requirements-agent.txt
+-r requirements-postgres.txt
+fastapi==0.168.5
+httpx==0.29.0
+uvicorn==0.58.0

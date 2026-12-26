@@ -226,9 +226,8 @@ class WaitingWorker:
 
     def _terminal_attempt(self, account, wait, at, *, attempt=None):
         query = """
-            SELECT attempt, outcome FROM outbox WHERE account=%s AND job=%s
+            SELECT attempt, outcome FROM terminal_delivery_events WHERE account=%s AND job=%s
             AND occurred_at >= %s AND occurred_at <= %s
-            AND (outcome IN ('success', 'rejected') OR (outcome = 'timeout' AND retry_at IS NULL))
         """
         params = [account, wait["job"], datetime.fromisoformat(wait["since"]), at]
         if attempt is not None:

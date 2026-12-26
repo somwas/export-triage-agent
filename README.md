@@ -45,7 +45,7 @@ From the repository root, use a local disposable database:
 ```sh
 docker compose up -d --wait postgres
 python -m venv .venv
-.venv/bin/python -m pip install -r requirements-postgres.txt -r requirements-agent.txt
+.venv/bin/python -m pip install -r requirements-helpdesk.txt
 export TRIAGE_TEST_DSN=postgresql://postgres:localdev@127.0.0.1:15432/postgres
 .venv/bin/python -m unittest discover -s tests -v
 .venv/bin/python -m support_investigator.export_demo delayed-retry
@@ -72,7 +72,7 @@ Model file SHA-256: `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d
 ## Run the bounded LangGraph agent
 
 ```sh
-python -m pip install -r requirements-agent.txt
+python -m pip install -r requirements-helpdesk.txt
 python -m unittest discover -s tests -v
 ```
 
@@ -93,7 +93,7 @@ The comparison logs the model's calls, returned evidence, decision, stop reason,
 
 ## Verify durable waiting
 
-After installing both requirements files and setting `TRIAGE_TEST_DSN` as above, run:
+After installing `requirements-helpdesk.txt` and setting `TRIAGE_TEST_DSN` as above, run:
 
 ```sh
 .venv/bin/python -m unittest discover -s tests -p test_waiting.py -v
@@ -101,4 +101,8 @@ After installing both requirements files and setting `TRIAGE_TEST_DSN` as above,
 
 The test kills the worker process after it commits a retry wait. A fresh process can use the same case and LangGraph checkpoint to verify a receipt at the deadline. A subsequent notification leaves the case at one terminal revision. Other tests cover the opposite trigger order, competing workers, account scope, a missing outcome, and rollback between a graph transition and its revision.
 
-The waiting worker accepts case-specific event and deadline callbacks. It serializes callbacks with a PostgreSQL case-row lock and commits synchronous checkpoint writes and decision revisions together. It uses a fresh receipt or attempt record to resolve a wait without another model call. The tests use a scripted intake model and a controlled clock. Helpdesk delivery and automatic dispatch of callbacks are later milestones.
+The waiting worker accepts case-specific event and deadline callbacks. It serializes callbacks with a PostgreSQL case-row lock and commits synchronous checkpoint writes and decision revisions together. It uses a fresh receipt or attempt record to resolve a wait without another model call. The tests use a scripted intake model and a controlled clock. The helpdesk dispatcher now drives those callbacks from the export outbox and due deadlines.
+
+## Run the Zendesk workflow
+
+The sandbox setup uses a signed ticket-created webhook, the dispatch worker, and a separate private-note publisher. The local integration suite runs through PostgreSQL and a simulated Zendesk HTTP endpoint. [Sandbox setup and recovery](docs/zendesk-sandbox.md)
