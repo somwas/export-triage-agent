@@ -76,7 +76,7 @@ python -m pip install -r requirements-agent.txt
 python -m unittest discover -s tests -v
 ```
 
-The graph runs a model turn, a scoped lookup or decision validation, and a handoff on failure. It allows four read-only lookups with a 4 KiB serialized evidence budget and a 90-second deadline per decision. A citation must point to evidence returned during that run. A wait must cite a future retry. The application rejects a wait after seeing a receipt for that job. The graph returns a private-note draft. Durable checkpoints and resume-on-event behavior belong to the next milestone.
+The graph runs a model turn, a scoped lookup or decision validation, and a handoff on failure. It allows four read-only lookups with a 4 KiB serialized evidence budget and a 90-second deadline per decision. A citation must point to evidence returned during that run. A wait must cite a future retry. The application rejects a wait after seeing a receipt for that job. The graph returns a private-note draft. A PostgreSQL-backed worker can checkpoint a validated wait and resume it on a delivery notification or deadline.
 
 To compare model-driven lookups with the fixed-bundle model using the same weights, start llama.cpp with native tool calling and run two development tickets with identical wording:
 
@@ -90,3 +90,15 @@ In the [two-ticket development run](evaluations/development-agent-comparison.jso
 The comparison logs the model's calls, returned evidence, decision, stop reason, latency and evaluation errors. A handoff caused by a guard is counted as a failed agent decision in this comparison. Use the scripted unit tests to reproduce both branches without running a model.
 
 - [Model weights](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF)
+
+## Verify durable waiting
+
+After installing both requirements files and setting `TRIAGE_TEST_DSN` as above, run:
+
+```sh
+.venv/bin/python -m unittest discover -s tests -p test_waiting.py -v
+```
+
+The test kills the worker process after it commits a retry wait. A fresh process can use the same case and LangGraph checkpoint to verify a receipt at the deadline. A subsequent notification leaves the case at one terminal revision. Other tests cover the opposite trigger order, competing workers, account scope, a missing outcome, and rollback between a graph transition and its revision.
+
+The waiting worker accepts case-specific event and deadline callbacks. It serializes callbacks with a PostgreSQL case-row lock and commits synchronous checkpoint writes and decision revisions together. It uses a fresh receipt or attempt record to resolve a wait without another model call. The tests use a scripted intake model and a controlled clock. Helpdesk delivery and automatic dispatch of callbacks are later milestones.
