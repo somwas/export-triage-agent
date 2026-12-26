@@ -40,9 +40,10 @@ class HelpdeskFlowTests(unittest.TestCase):
         self.provider = Mock()
         self.publisher = Publisher(self.db, self.provider, now=lambda: self.now)
 
-    def webhook(self, *, valid=True, organization=712, event="ticket_created"):
+    def webhook(self, *, valid=True, organization=712, event="ticket_created", **extra):
         body = json.dumps(dict(event=event, ticket_id=42, organization_id=organization,
-                               description="Last night's scheduled export never arrived.")).encode()
+                               description=extra.pop("description", "Last night's scheduled export never arrived."),
+                               **extra)).encode()
         timestamp = self.now.isoformat()
         signature = base64.b64encode(hmac.digest(self.secret, timestamp.encode() + body, "sha256")).decode()
         return self.client.post("/webhooks/zendesk", content=body, headers={
@@ -170,3 +171,89 @@ class HelpdeskFlowTests(unittest.TestCase):
         self.dispatcher.tick()
         self.publisher.tick()
         self.assertIn("E17/A2/receipt", self.provider.post_private.call_args.args[2])
+
+    def test_clarification_reopens_same_case_and_suppresses_old_draft(self):
+        from support_investigator.waiting import WaitingWorker
+        from test_waiting import wait_model
+
+        def model(ticket, cutoff, evidence, trace, timeout):
+            if "Support-confirmed clarification" in ticket:
+                return wait_model(ticket, cutoff, evidence, trace, timeout)
+            if not trace:
+                from support_investigator.agent import ToolCall
+
+                return ToolCall("find_export_jobs")
+            return '{"action":"clarify","note":"Which file did you expect?","references":["E17"],"deadline":null}'
+
+        worker = WaitingWorker(self.db, model, now=lambda: self.now)
+        dispatcher = type(self.dispatcher)(worker)
+        self.webhook()
+        dispatcher.tick()
+        details = dict(event="ticket_clarified", comment_id=17, description="Finance export")
+        self.assertEqual(self.webhook(**details).status_code, 202)
+        self.assertEqual(self.webhook(**details).status_code, 202)
+        self.publisher.tick()
+        self.provider.post_private.assert_not_called()
+        dispatcher.tick()
+        history = worker.history("Atlas", "42")
+        self.assertEqual([r.decision.action for r in history], ["clarify", "wait"])
+        self.assertEqual(history[-1].trigger, "clarification:2")
+        self.assertEqual(self.db.execute("SELECT count(*) FROM helpdesk_clarifications").fetchone()[0], 1)
+
+    def test_event_deadline_and_two_publishers_reconcile_one_private_note(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier, Lock
+
+        import httpx
+
+        from support_investigator.helpdesk import Dispatcher, Publisher
+        from support_investigator.storage import deliver
+        from support_investigator.waiting import WaitingWorker
+        from support_investigator.zendesk import Zendesk
+        from test_waiting import connect, fail_if_model_restarts
+
+        self.webhook()
+        self.dispatcher.tick()
+        self.now = case_time("02:10")
+        for _ in range(2):
+            deliver(self.db, "Atlas", "E17", "A2", "success", self.now)
+        barrier = Barrier(2)
+        comments = []
+        external_lock = Lock()
+
+        def provider(request):
+            if request.method == "PUT":
+                comment = json.loads(request.content)["ticket"]["comment"]
+                with external_lock:
+                    comments.append({**comment, "id": len(comments) + 1})
+                raise httpx.ReadTimeout("response lost", request=request)
+            if request.url.path.endswith("comments.json"):
+                return httpx.Response(200, json={"comments": list(comments)})
+            return httpx.Response(200, json={"ticket": {"organization_id": 712, "updated_at": "stamp"}})
+
+        def race(from_event):
+            with connect(self.schema) as db:
+                worker = WaitingWorker(db, fail_if_model_restarts, now=lambda: self.now)
+                barrier.wait(timeout=10)
+                if from_event:
+                    Dispatcher(worker).tick()
+                else:
+                    worker.on_deadline("Atlas", "42")
+                adapter = Zendesk("sandbox", "engineer@example.com", "test",
+                                  transport=httpx.MockTransport(provider))
+                try:
+                    Publisher(db, adapter, now=lambda: self.now).tick()
+                finally:
+                    adapter.close()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            list(pool.map(race, [False, True]))
+        adapter = Zendesk("sandbox", "engineer@example.com", "test", transport=httpx.MockTransport(provider))
+        self.addCleanup(adapter.close)
+        Publisher(self.db, adapter, now=lambda: self.now).tick()
+        self.assertEqual(len(comments), 1)
+        self.assertFalse(comments[0]["public"])
+        self.assertEqual(self.db.execute("SELECT status,note_id FROM helpdesk_publications").fetchall(),
+                         [("published", 1)])
+        self.assertEqual([r.decision.action for r in self.worker.history("Atlas", "42")],
+                         ["wait", "confirm_delivery"])

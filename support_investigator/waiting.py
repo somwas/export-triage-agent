@@ -15,6 +15,7 @@ from .agent import investigate
 from .baseline import Decision
 from .replay import Retry
 from .storage import DatabaseTools
+from .telemetry import record
 
 
 def initialize_waiting(db):
@@ -110,19 +111,22 @@ class WaitingWorker:
             case = self._locked_case(account, case_id)
             if not case or case[2] != "queued":
                 return None
-            thread, ticket, _, _, _, _ = case
+            thread, ticket, _, previous, _, _ = case
+            number = previous + 1
+            trigger = "intake" if not previous else f"clarification:{number}"
+            record("worker_claim", account=account, case=case_id, trigger=trigger)
             config = {"configurable": {"thread_id": str(thread)}}
             cutoff = self.now()
             draft = self._draft(account, ticket, cutoff)
             state = self.graph.invoke(draft, config, durability="sync")
             wait = state["wait"]
-            initial = self._record(account, case_id, 1, "intake", cutoff, state["decision"], wait)
+            initial = self._record(account, case_id, number, trigger, cutoff, state["decision"], wait)
             if wait:
                 at = self.now()
                 if self._terminal_attempt(account, wait, at):
-                    return self._resume(account, case_id, config, 2, "reconcile", at)
+                    return self._resume(account, case_id, config, number + 1, "reconcile", at)
                 if at >= datetime.fromisoformat(wait["until"]):
-                    return self._resume(account, case_id, config, 2, "deadline", at)
+                    return self._resume(account, case_id, config, number + 1, "deadline", at)
             return initial
 
     def on_deadline(self, account, case_id):
@@ -152,6 +156,7 @@ class WaitingWorker:
                 if not self._terminal_attempt(account, wait, at, attempt=delivery[1]):
                     return None
                 trigger = "delivery:" + json.dumps(delivery, separators=(",", ":"))
+            record("worker_claim", account=account, case=case_id, trigger=trigger, wait_until=until)
             return self._resume(account, case_id, config, revision + 1, trigger, at)
 
     def _resume(self, account, case_id, config, number, trigger, at):
@@ -170,6 +175,8 @@ class WaitingWorker:
             WHERE account=%s AND case_id=%s
         """, ("waiting" if wait else "final", number, wait["job"] if wait else None,
               datetime.fromisoformat(wait["until"]) if wait else None, account, case_id))
+        record("decision_written", account=account, case=case_id, revision=number, trigger=trigger,
+               action=payload["action"], deadline=payload["deadline"])
         return read_revision(row)
 
     def _draft(self, account, ticket, cutoff):

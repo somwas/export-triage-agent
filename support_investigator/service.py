@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from .helpdesk import Dispatcher, Publisher, initialize_helpdesk, persist_ticket
+from .helpdesk import Dispatcher, Publisher, initialize_helpdesk, persist_clarification, persist_ticket
 from .zendesk import Zendesk, verify_signature
 
 
@@ -20,6 +20,7 @@ class TicketEvent(BaseModel):
     ticket_id: int = Field(gt=0, le=2**63 - 1)
     organization_id: int = Field(gt=0, le=2**63 - 1)
     description: str = Field(min_length=1, max_length=4000)
+    comment_id: int | None = Field(default=None, gt=0, le=2**63 - 1)
 
 
 def create_app(connect, secret, organizations, *, now=lambda: datetime.now(timezone.utc)):
@@ -29,7 +30,11 @@ def create_app(connect, secret, organizations, *, now=lambda: datetime.now(timez
 
     def save(event, account):
         with connect() as db:
-            persist_ticket(db, event.ticket_id, event.organization_id, account, event.description)
+            if event.event == "ticket_clarified":
+                persist_clarification(db, event.ticket_id, event.organization_id, account,
+                                      event.comment_id, event.description)
+            else:
+                persist_ticket(db, event.ticket_id, event.organization_id, account, event.description)
 
     @app.post("/webhooks/zendesk", status_code=202, response_class=Response)
     async def receive(request: Request):
@@ -46,8 +51,10 @@ def create_app(connect, secret, organizations, *, now=lambda: datetime.now(timez
             event = TicketEvent.model_validate_json(body)
         except ValidationError as exc:
             raise HTTPException(422, "Invalid ticket event") from exc
-        if event.event != "ticket_created":
+        if event.event not in {"ticket_created", "ticket_clarified"}:
             return Response(status_code=202)
+        if event.event == "ticket_clarified" and event.comment_id is None:
+            raise HTTPException(422, "Clarification requires a comment ID")
         account = organizations.get(event.organization_id)
         if account is None:
             raise HTTPException(403, "Unknown Zendesk organization")
@@ -61,7 +68,11 @@ def create_app(connect, secret, organizations, *, now=lambda: datetime.now(timez
 
 
 def main():
+    import logging
+
     import psycopg
+
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("init", "api", "dispatch", "publish"))

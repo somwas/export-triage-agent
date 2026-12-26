@@ -65,3 +65,5 @@ TRIAGE_TEST_DSN="$TRIAGE_DSN" .venv/bin/python -m unittest discover -s tests -p 
 
 - [Zendesk webhook signature verification](https://developer.zendesk.com/documentation/webhooks/verifying/)
 - [Zendesk tickets API](https://developer.zendesk.com/api-reference/ticketing/tickets/tickets/)
+
+For a clarification, use a separate signed trigger that fires only after an agent confirms the intended export on a case waiting for clarification. Send `event: ticket_clarified`, the same ticket and organization IDs, the numeric `comment_id`, and the confirmed detail as `description`. Duplicate comment IDs are recorded once. An unposted clarification draft is superseded when the case is queued again.

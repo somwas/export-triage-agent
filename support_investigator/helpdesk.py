@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from .zendesk import AmbiguousWrite, HelpdeskError
+from .telemetry import record
 
 
 def initialize_helpdesk(db):
@@ -12,6 +13,10 @@ def initialize_helpdesk(db):
             ticket_id bigint PRIMARY KEY, organization_id bigint NOT NULL, account text NOT NULL,
             case_id text NOT NULL, UNIQUE (account, case_id),
             FOREIGN KEY (account, case_id) REFERENCES investigation_cases
+        );
+        CREATE TABLE IF NOT EXISTS helpdesk_clarifications (
+            ticket_id bigint REFERENCES helpdesk_tickets, comment_id bigint,
+            PRIMARY KEY (ticket_id, comment_id)
         );
         CREATE TABLE IF NOT EXISTS helpdesk_publications (
             account text, case_id text, revision integer, marker uuid NOT NULL UNIQUE,
@@ -42,6 +47,27 @@ def persist_ticket(db, ticket, organization, account, description):
             raise ValueError("Ticket is linked to another organization")
 
 
+def persist_clarification(db, ticket, organization, account, comment, detail):
+    with db.transaction():
+        row = db.execute("""
+            SELECT c.case_id, r.decision->>'action', c.status
+            FROM helpdesk_tickets t JOIN investigation_cases c USING (account, case_id)
+            JOIN investigation_revisions r USING (account, case_id, revision)
+            WHERE t.ticket_id=%s AND t.organization_id=%s AND c.account=%s FOR UPDATE OF c
+        """, (ticket, organization, account)).fetchone()
+        if row is None or row[1:] != ("clarify", "final"):
+            return
+        saved = db.execute("""
+            INSERT INTO helpdesk_clarifications VALUES (%s,%s)
+            ON CONFLICT DO NOTHING RETURNING comment_id
+        """, (ticket, comment)).fetchone()
+        if saved:
+            db.execute("""
+                UPDATE investigation_cases SET status='queued', thread_id=%s, ticket=right(ticket || %s, 8000)
+                WHERE account=%s AND case_id=%s
+            """, (uuid4(), "\nSupport-confirmed clarification: " + detail, account, row[0]))
+
+
 class Dispatcher:
     def __init__(self, worker):
         self.worker = worker
@@ -52,21 +78,23 @@ class Dispatcher:
         # The decision-time cutoff doubles as a lower bound for outbox events.
         # Intake reconciles any terminal outcome available before it records a wait.
         ready = db.execute("""
-            SELECT c.account, c.case_id, c.wait_job, event.attempt, c.wait_until <= %s
+            SELECT c.account, c.case_id, c.wait_job, event.attempt, c.wait_until <= %s, event.occurred_at
             FROM investigation_cases c
             JOIN helpdesk_tickets t USING (account, case_id)
             LEFT JOIN investigation_revisions r USING (account, case_id, revision)
             LEFT JOIN LATERAL (
-                SELECT attempt FROM terminal_delivery_events
+                SELECT attempt, occurred_at FROM terminal_delivery_events
                 WHERE account=c.account AND job=c.wait_job AND occurred_at BETWEEN r.decided_at AND %s
                 ORDER BY occurred_at DESC, attempt DESC LIMIT 1
             ) event ON TRUE
             WHERE c.status='waiting' AND (c.wait_until <= %s OR event.attempt IS NOT NULL)
             ORDER BY c.wait_until, c.account, c.case_id LIMIT 20
         """, (at, at, at)).fetchall()
-        for account, case, job, attempt, due in ready:
-            if attempt and self.worker.on_delivery(account, case, job, attempt):
-                continue
+        for account, case, job, attempt, due, occurred in ready:
+            if attempt:
+                record("delivery_observed", account=account, case=case, attempt=attempt, occurred_at=occurred)
+                if self.worker.on_delivery(account, case, job, attempt):
+                    continue
             if due:
                 self.worker.on_deadline(account, case)
 
@@ -96,7 +124,7 @@ class Publisher:
                 JOIN helpdesk_tickets t USING (account, case_id)
                 JOIN investigation_revisions r USING (account, case_id, revision)
                 LEFT JOIN helpdesk_publications p USING (account, case_id, revision)
-                WHERE p.marker IS NULL AND (c.wait_until IS NULL OR c.wait_until > %s)
+                WHERE p.marker IS NULL AND c.status <> 'queued' AND (c.wait_until IS NULL OR c.wait_until > %s)
                 ORDER BY r.decided_at, c.account, c.case_id LIMIT 1 FOR UPDATE OF c SKIP LOCKED
             """, (self.now(),)).fetchone()
             if row is None:
@@ -119,8 +147,8 @@ class Publisher:
 
     def _send(self, account, case, revision, ticket, organization, decision, marker):
         with self.db.transaction():
-            latest, deadline, job = self.db.execute("""
-                SELECT revision,wait_until,wait_job FROM investigation_cases
+            latest, deadline, job, case_status = self.db.execute("""
+                SELECT revision,wait_until,wait_job,status FROM investigation_cases
                 WHERE account=%s AND case_id=%s FOR UPDATE
             """, (account, case)).fetchone()
             status = self.db.execute("""
@@ -129,7 +157,7 @@ class Publisher:
             if status != "sending":
                 return
             at = self.now()
-            if latest != revision or (deadline is not None and deadline <= at):
+            if latest != revision or case_status == "queued" or (deadline is not None and deadline <= at):
                 self._update(marker, "superseded")
                 return
             outcome_available = job and self.db.execute("""
@@ -147,6 +175,7 @@ class Publisher:
             if deadline:
                 lines.append(f"Valid until {deadline.isoformat()}")
             lines.append(f"[export-triage:{marker}]")
+            record("publication_started", account=account, case=case, revision=revision)
             try:
                 note_id = self.provider.post_private(ticket, organization, "\n\n".join(lines))
             except AmbiguousWrite as exc:
@@ -155,6 +184,7 @@ class Publisher:
                 self._update(marker, "blocked", issue=str(exc))
             else:
                 self._update(marker, "published", note_id=note_id)
+                record("publication_acknowledged", account=account, case=case, revision=revision)
 
     def _reconcile(self):
         with self.db.transaction():
@@ -176,3 +206,4 @@ class Publisher:
                 self._update(marker, "reconcile", issue="Acceptance unverified; review ticket", delay=60)
             else:
                 self._update(marker, "published", note_id=note)
+                record("publication_reconciled", ticket=ticket)

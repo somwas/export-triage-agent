@@ -1,0 +1,326 @@
+{
+  "environment": "local PostgreSQL and simulated Zendesk, scripted model",
+  "poll_seconds_per_stage": 1.0,
+  "ack_latency_ms": {
+    "event": {
+      "n": 12,
+      "p50": 2030.11,
+      "p95": 2113.46
+    },
+    "deadline": {
+      "n": 12,
+      "p50": 2027.86,
+      "p95": 2076.83
+    },
+    "missing": {
+      "n": 1,
+      "p50": 2078.94,
+      "p95": 2078.94
+    }
+  },
+  "status_counts": {
+    "event/published": 12,
+    "deadline/published": 12,
+    "missing/published": 1,
+    "lost_ack/published": 1,
+    "outage/reconcile": 1
+  },
+  "samples": [
+    {
+      "scenario": "event",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1036.9,
+        "put_started": 2065.83,
+        "accepted": 2065.84,
+        "ack": 2065.84
+      }
+    },
+    {
+      "scenario": "deadline",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1028.55,
+        "put_started": 2058.79,
+        "accepted": 2058.8,
+        "ack": 2058.8
+      }
+    },
+    {
+      "scenario": "event",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1018.63,
+        "put_started": 2027.14,
+        "accepted": 2027.15,
+        "ack": 2027.15
+      }
+    },
+    {
+      "scenario": "deadline",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1039.0,
+        "put_started": 2076.82,
+        "accepted": 2076.83,
+        "ack": 2076.83
+      }
+    },
+    {
+      "scenario": "event",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1103.52,
+        "put_started": 2113.44,
+        "accepted": 2113.46,
+        "ack": 2113.46
+      }
+    },
+    {
+      "scenario": "deadline",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1018.83,
+        "put_started": 2037.13,
+        "accepted": 2037.14,
+        "ack": 2037.14
+      }
+    },
+    {
+      "scenario": "event",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1035.16,
+        "put_started": 2057.99,
+        "accepted": 2058.01,
+        "ack": 2058.01
+      }
+    },
+    {
+      "scenario": "deadline",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1014.12,
+        "put_started": 2022.34,
+        "accepted": 2022.35,
+        "ack": 2022.35
+      }
+    },
+    {
+      "scenario": "event",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1018.29,
+        "put_started": 2029.6,
+        "accepted": 2029.61,
+        "ack": 2029.61
+      }
+    },
+    {
+      "scenario": "deadline",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1015.93,
+        "put_started": 2025.26,
+        "accepted": 2025.27,
+        "ack": 2025.27
+      }
+    },
+    {
+      "scenario": "event",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1013.3,
+        "put_started": 2021.65,
+        "accepted": 2021.66,
+        "ack": 2021.66
+      }
+    },
+    {
+      "scenario": "deadline",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1018.06,
+        "put_started": 2030.59,
+        "accepted": 2030.6,
+        "ack": 2030.6
+      }
+    },
+    {
+      "scenario": "event",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1018.82,
+        "put_started": 2034.31,
+        "accepted": 2034.32,
+        "ack": 2034.32
+      }
+    },
+    {
+      "scenario": "deadline",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1016.27,
+        "put_started": 2027.85,
+        "accepted": 2027.86,
+        "ack": 2027.86
+      }
+    },
+    {
+      "scenario": "event",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1023.4,
+        "put_started": 2030.09,
+        "accepted": 2030.11,
+        "ack": 2030.11
+      }
+    },
+    {
+      "scenario": "deadline",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1021.54,
+        "put_started": 2029.37,
+        "accepted": 2029.38,
+        "ack": 2029.38
+      }
+    },
+    {
+      "scenario": "event",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1015.08,
+        "put_started": 2020.95,
+        "accepted": 2020.96,
+        "ack": 2020.96
+      }
+    },
+    {
+      "scenario": "deadline",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1018.19,
+        "put_started": 2023.81,
+        "accepted": 2023.82,
+        "ack": 2023.82
+      }
+    },
+    {
+      "scenario": "event",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1017.51,
+        "put_started": 2026.13,
+        "accepted": 2026.14,
+        "ack": 2026.14
+      }
+    },
+    {
+      "scenario": "deadline",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1015.26,
+        "put_started": 2021.33,
+        "accepted": 2021.34,
+        "ack": 2021.34
+      }
+    },
+    {
+      "scenario": "event",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1017.15,
+        "put_started": 2066.28,
+        "accepted": 2066.29,
+        "ack": 2066.29
+      }
+    },
+    {
+      "scenario": "deadline",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1015.57,
+        "put_started": 2020.94,
+        "accepted": 2020.95,
+        "ack": 2020.95
+      }
+    },
+    {
+      "scenario": "event",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1026.07,
+        "put_started": 2034.27,
+        "accepted": 2034.29,
+        "ack": 2034.29
+      }
+    },
+    {
+      "scenario": "deadline",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1034.51,
+        "put_started": 2045.23,
+        "accepted": 2045.24,
+        "ack": 2045.24
+      }
+    },
+    {
+      "scenario": "missing",
+      "status": "published",
+      "action": "escalate",
+      "elapsed_ms": {
+        "decision_committed": 1072.32,
+        "put_started": 2078.93,
+        "accepted": 2078.94,
+        "ack": 2078.94
+      }
+    },
+    {
+      "scenario": "lost_ack",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1020.94,
+        "put_started": 2034.27,
+        "accepted": 2034.28,
+        "reconciliation_checked": 2046.59
+      }
+    },
+    {
+      "scenario": "outage",
+      "status": "reconcile",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "decision_committed": 1017.35,
+        "put_started": 2028.69,
+        "reconciliation_checked": 2035.04
+      }
+    }
+  ]
+}

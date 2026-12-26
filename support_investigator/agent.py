@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from time import monotonic
 from typing import TypedDict
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 from langgraph.graph import END, START, StateGraph
 
@@ -14,6 +14,7 @@ from .baseline import Decision
 from .evidence import EvidenceTools
 from .replay import Job, Receipt, Record, Retry, snapshot
 from .single_call import decode_decision, evidence_json
+from .telemetry import record
 
 TOOL_DESCRIPTIONS = {
     "find_export_jobs": "Search overnight jobs. Returns matching export jobs or the search coverage.",
@@ -76,7 +77,16 @@ def investigate(
         if remaining <= 0:
             return {"stop_reason": "timeout"}
         try:
-            selection = model(ticket, cutoff, state["evidence"], state["trace"], remaining)
+            record("model_call", lookups=len(state["trace"]))
+            try:
+                selection = model(ticket, cutoff, state["evidence"], state["trace"], remaining)
+            except HTTPError as error:
+                remaining = expires_at - clock()
+                retry_after = error.headers.get("Retry-After") if error.headers else None
+                if error.code != 429 or remaining <= 0 or retry_after not in (None, "0"):
+                    raise
+                record("model_call", lookups=len(state["trace"]), retry=True)
+                selection = model(ticket, cutoff, state["evidence"], state["trace"], remaining)
         except TimeoutError:
             return {"stop_reason": "timeout"}
         except (URLError, OSError, ValueError, KeyError, TypeError, IndexError):

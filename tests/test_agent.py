@@ -133,3 +133,20 @@ class AgentTests(unittest.TestCase):
             result = self.run_agent("tenant", tool_model("test"))
         self.assertEqual(result.decision.action, "wait")
         self.assertNotIn("R99", result.decision.references)
+
+    def test_rate_limit_retry_is_bounded_and_preserves_evidence(self):
+        from urllib.error import HTTPError
+
+        calls = 0
+
+        def limited(*args):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                return ToolCall("find_export_jobs")
+            raise HTTPError("http://127.0.0.1", 429, "rate limit", {}, None)
+
+        run = self.run_agent("retry", limited)
+        self.assertEqual(calls, 3)
+        self.assertEqual(run.stop_reason, "model_error")
+        self.assertIn("E17", run.decision.references)
