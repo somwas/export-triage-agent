@@ -35,3 +35,40 @@ class HeldoutProtocolTests(unittest.TestCase):
         del row["fixed"]
         with self.assertRaisesRegex(ValueError, "method result"):
             validate_rows([row], ["H01"])
+
+    def test_development_family_cannot_enter_frozen_holdout(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from support_investigator.heldout import DEVELOPMENT_FAMILIES
+
+        case, key = load_cases()[0]
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "heldout-v1-cases.json").write_text(
+                json.dumps([{**case, "family": next(iter(DEVELOPMENT_FAMILIES))}])
+            )
+            (root / "heldout-v1-rubric.json").write_text(json.dumps([key]))
+            with self.assertRaisesRegex(ValueError, "crosses"):
+                load_cases(root)
+
+    def test_diagnostic_receives_exact_agent_evidence_and_no_recommendation(self):
+        from unittest.mock import patch
+
+        from support_investigator.agent import ToolCall
+        from support_investigator.heldout import paired
+
+        case, key = load_cases()[0]
+        captured = []
+
+        def record_input(model, ticket, evidence, cutoff, port):
+            captured.append((ticket, tuple(record.reference for record in evidence)))
+            return None, {"model_ms": 0}
+
+        turns = iter([ToolCall("find_export_jobs"),
+                      '{"action":"refresh","note":"Refresh the index.","references":["Q1"],"deadline":null}'])
+        with patch("support_investigator.heldout.model_result", side_effect=record_input), \
+             patch("support_investigator.heldout.tool_model", return_value=lambda *args: next(turns)):
+            result = paired(case, key, "test", 18082)
+        self.assertEqual(captured, [(case["ticket"], ("Q1", "S1")), (case["ticket"], ("Q1",))])
+        self.assertEqual(result["agent"]["visible"], result["same_evidence"]["visible"])
