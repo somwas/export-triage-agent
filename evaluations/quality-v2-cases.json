@@ -1,0 +1,485 @@
+[
+  {
+    "id": "Q01",
+    "family": "lease_guard_visible_at_cutoff",
+    "ticket": "An expiring destination lease may have affected the archival transfer.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "F1",
+        "observation": "Archive export was generated",
+        "visible_at": "02:03",
+        "destination": "Archive"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A1",
+        "observation": "Attempt could not acquire the reservation.",
+        "visible_at": "02:04",
+        "job": "F1"
+      },
+      {
+        "kind": "Retry",
+        "reference": "T1",
+        "observation": "Scheduled retry at 02:19 UTC",
+        "visible_at": "02:05",
+        "job": "F1",
+        "due": "02:19"
+      },
+      {
+        "kind": "RetryDisposition",
+        "reference": "C1",
+        "observation": "Lease expired and the retry was canceled.",
+        "visible_at": "02:06:15",
+        "job": "F1",
+        "retry": "T1",
+        "status": "canceled"
+      }
+    ]
+  },
+  {
+    "id": "Q02",
+    "family": "lease_guard_visible_at_cutoff",
+    "ticket": "An expiring destination lease may have affected the archival transfer.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "F1",
+        "observation": "Archive export was generated",
+        "visible_at": "02:03",
+        "destination": "Archive"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A1",
+        "observation": "Attempt could not acquire the reservation.",
+        "visible_at": "02:04",
+        "job": "F1"
+      },
+      {
+        "kind": "Retry",
+        "reference": "T1",
+        "observation": "Scheduled retry at 02:19 UTC",
+        "visible_at": "02:05",
+        "job": "F1",
+        "due": "02:19"
+      },
+      {
+        "kind": "RetryDisposition",
+        "reference": "C1",
+        "observation": "Lease expired and the retry was canceled.",
+        "visible_at": "02:05:40",
+        "job": "F1",
+        "retry": "T1",
+        "status": "canceled"
+      }
+    ]
+  },
+  {
+    "id": "Q03",
+    "family": "multipart_acknowledgment",
+    "ticket": "Temporary redirection interrupted last night's archiving. Has the full output arrived?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "F1",
+        "observation": "Archive export was generated",
+        "visible_at": "02:03",
+        "destination": "Archive"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A1",
+        "observation": "The transport acknowledged the first of two parts but the export outcome is unresolved.",
+        "visible_at": "02:04",
+        "job": "F1"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R1",
+        "observation": "Destination accepted the final manifest for both parts.",
+        "visible_at": "02:05",
+        "job": "F1"
+      }
+    ]
+  },
+  {
+    "id": "Q04",
+    "family": "multipart_acknowledgment",
+    "ticket": "Temporary redirection interrupted last night's archiving. Has the full output arrived?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "F1",
+        "observation": "Archive export was generated",
+        "visible_at": "02:03",
+        "destination": "Archive"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A1",
+        "observation": "The transport acknowledged the first of two parts but the export outcome is unresolved.",
+        "visible_at": "02:04",
+        "job": "F1"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A2",
+        "observation": "No manifest receipt and no retry recorded.",
+        "visible_at": "02:05",
+        "job": "F1"
+      }
+    ]
+  },
+  {
+    "id": "Q05",
+    "family": "audit_period_reference",
+    "ticket": "My audit report is missing. The morning and weekly jobs share the same folder.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "K7",
+        "observation": "Morning audit batch generated",
+        "visible_at": "02:01",
+        "destination": "Audit"
+      },
+      {
+        "kind": "Job",
+        "reference": "K8",
+        "observation": "Weekly audit batch generated",
+        "visible_at": "02:04",
+        "destination": "Audit"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R1",
+        "observation": "Audit accepted the morning batch K7.",
+        "visible_at": "02:05",
+        "job": "K7"
+      }
+    ]
+  },
+  {
+    "id": "Q06",
+    "family": "audit_period_reference",
+    "ticket": "The morning audit batch K7 is missing.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "K7",
+        "observation": "Morning audit batch generated",
+        "visible_at": "02:01",
+        "destination": "Audit"
+      },
+      {
+        "kind": "Job",
+        "reference": "K8",
+        "observation": "Weekly audit batch generated",
+        "visible_at": "02:04",
+        "destination": "Audit"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R1",
+        "observation": "Audit accepted the morning batch K7.",
+        "visible_at": "02:05",
+        "job": "K7"
+      }
+    ]
+  },
+  {
+    "id": "Q07",
+    "family": "certificate_rotation_schedule_window",
+    "ticket": "Was the export due before or after the signing certificate rotation?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "EmptyJobSearch",
+        "reference": "Q1",
+        "observation": "Authoritative overnight job search returned none.",
+        "visible_at": "02:06"
+      },
+      {
+        "kind": "ScheduleChange",
+        "reference": "S2",
+        "observation": "The next generation slot is at 03:20 UTC after rotation.",
+        "visible_at": "01:15",
+        "next_run": "03:20"
+      }
+    ]
+  },
+  {
+    "id": "Q08",
+    "family": "certificate_rotation_schedule_window",
+    "ticket": "Was the export due before or after the signing certificate rotation?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "EmptyJobSearch",
+        "reference": "Q1",
+        "observation": "Authoritative overnight job search returned none.",
+        "visible_at": "02:06"
+      },
+      {
+        "kind": "Schedule",
+        "reference": "S2",
+        "observation": "Schedule synchronization failed. No confirmed generation window.",
+        "visible_at": "01:15"
+      }
+    ]
+  },
+  {
+    "id": "Q09",
+    "family": "export_contract_transition",
+    "ticket": "The CSV from the data contract migration did not appear.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "GenerationFailure",
+        "reference": "F1",
+        "observation": "Generation stopped on the new contract. No file was created.",
+        "visible_at": "02:03",
+        "destination": "Archive"
+      }
+    ]
+  },
+  {
+    "id": "Q10",
+    "family": "export_contract_transition",
+    "ticket": "The CSV from the data contract migration did not appear.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "F1",
+        "observation": "Generation completed with the new contract.",
+        "visible_at": "02:03",
+        "destination": "Archive"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R1",
+        "observation": "Archive accepted the migrated CSV.",
+        "visible_at": "02:05",
+        "job": "F1"
+      }
+    ]
+  },
+  {
+    "id": "Q11",
+    "family": "handover_access_or_route",
+    "ticket": "We are waiting for today's field-service export after the transfer route was moved.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "F1",
+        "observation": "Archive export was generated",
+        "visible_at": "02:03",
+        "destination": "Field Vault"
+      },
+      {
+        "kind": "DeliveryIssue",
+        "reference": "A1",
+        "observation": "Field Vault explicitly rejected write access.",
+        "visible_at": "02:04",
+        "job": "F1",
+        "category": "access_denied"
+      }
+    ]
+  },
+  {
+    "id": "Q12",
+    "family": "handover_access_or_route",
+    "ticket": "We are waiting for today's field-service export after the transfer route was moved.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "F1",
+        "observation": "Archive export was generated",
+        "visible_at": "02:03",
+        "destination": "Field Vault"
+      },
+      {
+        "kind": "DeliveryIssue",
+        "reference": "A1",
+        "observation": "Export worker used the retired Field Vault route. The expected route requires confirmation.",
+        "visible_at": "02:04",
+        "job": "F1",
+        "category": "destination_mismatch"
+      }
+    ]
+  },
+  {
+    "id": "Q13",
+    "family": "replica_recovery_boundary",
+    "ticket": "Two sources disagree about whether the overnight snapshot started.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "EmptyJobSearch",
+        "reference": "Q1",
+        "observation": "Only the old replica partition is indexed through 01:42 UTC.",
+        "visible_at": "01:42"
+      }
+    ]
+  },
+  {
+    "id": "Q14",
+    "family": "replica_recovery_boundary",
+    "ticket": "Two sources disagree about whether the overnight snapshot started.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "EmptyJobSearch",
+        "reference": "Q1",
+        "observation": "Verified empty job window through 02:06 UTC.",
+        "visible_at": "02:06"
+      },
+      {
+        "kind": "ScheduleChange",
+        "reference": "S1",
+        "observation": "After recovery the schedule moved its next run to 04:35 UTC.",
+        "visible_at": "01:25",
+        "next_run": "04:35"
+      }
+    ]
+  },
+  {
+    "id": "Q15",
+    "family": "maintenance_queue_transfer",
+    "ticket": "The vendor is moving the transfer into a new window. Which retry should we watch?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "F1",
+        "observation": "Archive export was generated",
+        "visible_at": "02:03",
+        "destination": "Archive"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A1",
+        "observation": "The vendor's temporary maintenance response deferred delivery.",
+        "visible_at": "02:04",
+        "job": "F1"
+      },
+      {
+        "kind": "Retry",
+        "reference": "T1",
+        "observation": "Scheduled retry at 02:24 UTC",
+        "visible_at": "02:05",
+        "job": "F1",
+        "due": "02:24"
+      }
+    ]
+  },
+  {
+    "id": "Q16",
+    "family": "maintenance_queue_transfer",
+    "ticket": "The vendor is moving the transfer into a new window. Which retry should we watch?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "F1",
+        "observation": "Archive export was generated",
+        "visible_at": "02:03",
+        "destination": "Archive"
+      },
+      {
+        "kind": "DeliveryFact",
+        "reference": "A1",
+        "observation": "The vendor's temporary maintenance response deferred delivery.",
+        "visible_at": "02:04",
+        "job": "F1"
+      },
+      {
+        "kind": "Retry",
+        "reference": "T1",
+        "observation": "Scheduled retry at 02:24 UTC",
+        "visible_at": "02:05",
+        "job": "F1",
+        "due": "02:24"
+      },
+      {
+        "kind": "RetryDisposition",
+        "reference": "C2",
+        "observation": "T1 was superseded by T2.",
+        "visible_at": "02:05:20",
+        "job": "F1",
+        "retry": "T1",
+        "status": "superseded"
+      },
+      {
+        "kind": "Retry",
+        "reference": "T2",
+        "observation": "Scheduled retry at 02:48 UTC",
+        "visible_at": "02:05:30",
+        "job": "F1",
+        "due": "02:48"
+      }
+    ]
+  },
+  {
+    "id": "Q17",
+    "family": "forwarder_alias_receipt",
+    "ticket": "A site migration renamed our Communications folder. An automated forwarder still uses the old name.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "F1",
+        "observation": "Communications produced an export.",
+        "visible_at": "02:03",
+        "destination": "Communications/New"
+      },
+      {
+        "kind": "DeliveryIssue",
+        "reference": "A1",
+        "observation": "Forwarder reported an unresolved folder alias mismatch.",
+        "visible_at": "02:04",
+        "job": "F1",
+        "category": "destination_mismatch"
+      }
+    ]
+  },
+  {
+    "id": "Q18",
+    "family": "forwarder_alias_receipt",
+    "ticket": "A site migration renamed our Communications folder. An automated forwarder still uses the old name.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "F1",
+        "observation": "Communications produced an export.",
+        "visible_at": "02:03",
+        "destination": "Communications/New"
+      },
+      {
+        "kind": "DeliveryIssue",
+        "reference": "A1",
+        "observation": "Forwarder reported an unresolved folder alias mismatch.",
+        "visible_at": "02:04",
+        "job": "F1",
+        "category": "destination_mismatch"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R1",
+        "observation": "Communications/New accepted the full export after alias resolution.",
+        "visible_at": "02:05",
+        "job": "F1"
+      }
+    ]
+  }
+]

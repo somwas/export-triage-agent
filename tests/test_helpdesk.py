@@ -257,3 +257,29 @@ class HelpdeskFlowTests(unittest.TestCase):
                          [("published", 1)])
         self.assertEqual([r.decision.action for r in self.worker.history("Atlas", "42")],
                          ["wait", "confirm_delivery"])
+
+    def test_streaming_dispatcher_preserves_deadline_recovery(self):
+        from support_investigator.helpdesk import Dispatcher
+        from support_investigator.storage import deliver
+
+        self.webhook()
+        dispatcher = Dispatcher(self.worker, poll_delivery=False)
+        dispatcher.tick()
+        self.now = case_time("02:10")
+        deliver(self.db, "Atlas", "E17", "A2", "success", self.now)
+        dispatcher.tick()
+        last = self.worker.history("Atlas", "42")[-1]
+        self.assertEqual((last.trigger, last.decision.action), ("deadline", "confirm_delivery"))
+
+    def test_cancellation_suppresses_a_previously_valid_wait_note(self):
+        from support_investigator.replay import RetryDisposition
+        from support_investigator.storage import insert_record
+
+        self.webhook()
+        self.dispatcher.tick()
+        self.now = case_time("02:07")
+        insert_record(self.db, RetryDisposition("stop", "Atlas", self.now, "Retry canceled",
+                                                "E17", "E17/A1/retry", "canceled"))
+        self.publisher.tick()
+        self.provider.post_private.assert_not_called()
+        self.assertEqual(self.db.execute("SELECT status FROM helpdesk_publications").fetchone()[0], "superseded")

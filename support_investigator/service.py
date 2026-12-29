@@ -11,6 +11,7 @@ from starlette.concurrency import run_in_threadpool
 
 from .helpdesk import Dispatcher, Publisher, initialize_helpdesk, persist_clarification, persist_ticket
 from .zendesk import Zendesk, verify_signature
+from .telemetry import configure_tracing, record, span
 
 
 class TicketEvent(BaseModel):
@@ -29,7 +30,7 @@ def create_app(connect, secret, organizations, *, now=lambda: datetime.now(timez
     app = FastAPI()
 
     def save(event, account):
-        with connect() as db:
+        with span("webhook.persist", attributes={"triage.ticket_event": event.event}), connect() as db:
             if event.event == "ticket_clarified":
                 persist_clarification(db, event.ticket_id, event.organization_id, account,
                                       event.comment_id, event.description)
@@ -75,8 +76,19 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("init", "api", "dispatch", "publish"))
+    parser.add_argument("mode", choices=("init", "api", "dispatch", "publish", "kafka-init", "relay", "consume"))
     args = parser.parse_args()
+    configure_tracing(args.mode)
+    bootstrap = os.getenv("TRIAGE_KAFKA_BOOTSTRAP_SERVERS")
+    topic = os.getenv("TRIAGE_KAFKA_TOPIC", "export.delivery.v1")
+
+    if args.mode in {"kafka-init", "relay", "consume"} and not bootstrap:
+        parser.error("Set TRIAGE_KAFKA_BOOTSTRAP_SERVERS for Kafka commands")
+    if args.mode == "kafka-init":
+        from .kafka import create_topic
+
+        create_topic(bootstrap, topic)
+        return
 
     def connect():
         return psycopg.connect(os.environ["TRIAGE_DSN"], autocommit=True)
@@ -103,11 +115,41 @@ def main():
             from .local_model import tool_model
             from .waiting import WaitingWorker
 
-            model = tool_model(os.environ["TRIAGE_MODEL"], port=int(os.getenv("TRIAGE_MODEL_PORT", "18080")))
-            dispatcher = Dispatcher(WaitingWorker(db, model))
+            model = tool_model(os.environ["TRIAGE_MODEL"], port=int(os.getenv("TRIAGE_MODEL_PORT", "18080")),
+                               proposals=True)
+            dispatcher = Dispatcher(WaitingWorker(db, model, prefetch_jobs=True), poll_delivery=not bootstrap)
             while True:
                 dispatcher.tick()
                 time.sleep(1)
+        elif args.mode == "relay":
+            from confluent_kafka import KafkaException
+
+            from .kafka import make_producer, relay_one
+
+            producer = make_producer(bootstrap)
+            try:
+                while True:
+                    try:
+                        if not relay_one(db, producer, topic):
+                            time.sleep(0.25)
+                    except (BufferError, KafkaException, TimeoutError):
+                        record("kafka_relay_retry")
+                        time.sleep(1)
+            finally:
+                producer.flush(6)
+        elif args.mode == "consume":
+            from .kafka import consume_one, make_consumer
+            from .waiting import WaitingWorker
+
+            group = os.getenv("TRIAGE_KAFKA_GROUP", "export-triage")
+            consumer = make_consumer(bootstrap, group, topic)
+            # Delivery callbacks resume existing checkpoints without a model call.
+            worker = WaitingWorker(db, None)
+            try:
+                while True:
+                    consume_one(consumer, worker)
+            finally:
+                consumer.close()
         else:
             provider = Zendesk(os.environ["ZENDESK_SUBDOMAIN"], os.environ["ZENDESK_EMAIL"],
                                os.environ["ZENDESK_API_TOKEN"])

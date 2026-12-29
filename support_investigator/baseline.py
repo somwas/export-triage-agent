@@ -1,10 +1,12 @@
 """Replay a casebook ticket and produce a deterministic support recommendation."""
 
 import argparse
+import re
 from dataclasses import dataclass
 from datetime import datetime
 
-from .replay import DeliveryFact, EmptyJobSearch, Job, Receipt, Record, Retry, ScheduleChange
+from .replay import (DeliveryFact, DeliveryIssue, EmptyJobSearch, GenerationFailure, Job, Receipt, Record,
+                     RetryDisposition, ScheduleChange, active_retry)
 from .cases import SCENARIOS
 from .evidence import FixtureTools, materialize
 from .retry_case import case_time
@@ -18,9 +20,13 @@ class Decision:
     deadline: datetime | None = None
 
 
-def decide(evidence: tuple[Record, ...], cutoff: datetime) -> Decision:
+def decide(evidence: tuple[Record, ...], cutoff: datetime, *, ticket: str = "") -> Decision:
     """Evaluate one account's time-filtered evidence without access to case labels."""
     jobs = [record for record in evidence if isinstance(record, Job)]
+    if len(jobs) > 1 and ticket:
+        named = [job for job in jobs if re.search(rf"\b{re.escape(job.reference)}\b", ticket, re.IGNORECASE)]
+        if len(named) == 1:
+            jobs = named
     if len(jobs) > 1:
         choices = ", ".join(f"{job.destination} ({job.reference})" for job in jobs)
         return Decision("clarify", f"Ask which export was expected: {choices}.",
@@ -37,6 +43,9 @@ def decide(evidence: tuple[Record, ...], cutoff: datetime) -> Decision:
         return Decision("refresh", "Refresh the overnight job search before diagnosing delivery.", ())
 
     job = jobs[0]
+    if isinstance(job, GenerationFailure):
+        return Decision("inspect_generation", f"Ask support to investigate generation for job {job.reference}.",
+                        (job.reference,))
     facts = [r for r in evidence if isinstance(r, DeliveryFact) and r.job == job.reference]
     receipt = next((r for r in facts if isinstance(r, Receipt)), None)
     if receipt:
@@ -44,10 +53,18 @@ def decide(evidence: tuple[Record, ...], cutoff: datetime) -> Decision:
                         f"{receipt.observation}.", (job.reference, receipt.reference))
 
     references = (job.reference, *(fact.reference for fact in facts))
-    retry = max((r for r in facts if isinstance(r, Retry)), key=lambda r: r.visible_at, default=None)
-    if retry and cutoff < retry.due:
+    retry = active_retry(evidence, job.reference, cutoff)
+    if retry:
         return Decision("wait", f"Wait for the pending retry until {retry.due:%H:%M UTC}.",
                         references, retry.due)
+    issue = max((r for r in facts if isinstance(r, DeliveryIssue)), key=lambda r: r.visible_at, default=None)
+    if issue and issue.category == "access_denied":
+        return Decision("check_access", "Ask support to check the destination's access settings.", references)
+    if issue and issue.category == "destination_mismatch":
+        return Decision("verify_destination", "Ask support to verify the intended destination.", references)
+    if any(isinstance(fact, RetryDisposition) for fact in facts):
+        return Decision("escalate", "Ask support to verify the next attempt after the retry state changed.",
+                        references)
     return Decision("escalate", "Hand off the unverified delivery for investigation.", references)
 
 

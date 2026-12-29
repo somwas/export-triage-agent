@@ -15,7 +15,7 @@ from .agent import investigate
 from .baseline import Decision
 from .replay import Retry
 from .storage import DatabaseTools
-from .telemetry import record
+from .telemetry import record, span, trace_headers
 
 
 def initialize_waiting(db):
@@ -35,7 +35,8 @@ def initialize_waiting(db):
             PRIMARY KEY (account, case_id, revision),
             UNIQUE (account, case_id, trigger_id),
             FOREIGN KEY (account, case_id) REFERENCES investigation_cases
-        )
+        );
+        ALTER TABLE investigation_revisions ADD COLUMN IF NOT EXISTS trace_context jsonb NOT NULL DEFAULT '{}'
     """)
 
 
@@ -74,11 +75,12 @@ def read_revision(row):
 class WaitingWorker:
     """Use one autocommit PostgreSQL connection per worker."""
 
-    def __init__(self, db, model, *, now=lambda: datetime.now(timezone.utc)):
+    def __init__(self, db, model, *, prefetch_jobs=False, now=lambda: datetime.now(timezone.utc)):
         if not db.autocommit:
             raise ValueError("WaitingWorker requires an autocommit connection")
         self.db = db
         self.model = model
+        self.prefetch_jobs = prefetch_jobs
         self.now = now
         graph = StateGraph(CaseState)
         graph.add_node("await_delivery", self._await_delivery)
@@ -107,7 +109,7 @@ class WaitingWorker:
         """, (account, case_id)).fetchone()
 
     def start(self, account, case_id):
-        with self.db.transaction():
+        with span("investigation.start"), self.db.transaction():
             case = self._locked_case(account, case_id)
             if not case or case[2] != "queued":
                 return None
@@ -138,7 +140,8 @@ class WaitingWorker:
     def _wake(self, account, case_id, *, delivery=None):
         # The row lock serializes callbacks. The checkpoint writes and application
         # revision share this transaction so a failed commit can be retried.
-        with self.db.transaction():
+        trigger_type = "delivery" if delivery is not None else "deadline"
+        with span("investigation.resume", attributes={"triage.trigger": trigger_type}), self.db.transaction():
             case = self._locked_case(account, case_id)
             if not case or case[2] != "waiting":
                 return None
@@ -167,9 +170,10 @@ class WaitingWorker:
 
     def _record(self, account, case_id, number, trigger, at, payload, wait):
         row = self.db.execute("""
-            INSERT INTO investigation_revisions(account, case_id, revision, trigger_id, decided_at, decision)
-            VALUES (%s,%s,%s,%s,%s,%s) RETURNING revision, trigger_id, decided_at, decision
-        """, (account, case_id, number, trigger, at, Jsonb(payload))).fetchone()
+            INSERT INTO investigation_revisions(account, case_id, revision, trigger_id, decided_at,
+                                                decision, trace_context)
+            VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING revision, trigger_id, decided_at, decision
+        """, (account, case_id, number, trigger, at, Jsonb(payload), Jsonb(trace_headers()))).fetchone()
         self.db.execute("""
             UPDATE investigation_cases SET status=%s, revision=%s, wait_job=%s, wait_until=%s
             WHERE account=%s AND case_id=%s
@@ -180,7 +184,8 @@ class WaitingWorker:
         return read_revision(row)
 
     def _draft(self, account, ticket, cutoff):
-        run = investigate(ticket, DatabaseTools(self.db, account, cutoff), self.model)
+        run = investigate(ticket, DatabaseTools(self.db, account, cutoff), self.model,
+                          prefetch_jobs=self.prefetch_jobs)
         decision = run.decision
         wait = None
         if decision.action == "wait":

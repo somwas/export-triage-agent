@@ -47,6 +47,24 @@ cp tests/test_helpdesk.py "$before/tests/"
 
 The old checkout fails with `422 != 202`. The current checkout accepts the reply once, preserves the case ID, and records the next decision as a new revision. The full suite also checks that genuine retry waits still publish and resolve. This fix addresses the workflow defect. The separate model failure remains in the benchmark record.
 
+## One real model decision to discuss
+
+Use H28 from the held-out run. The ticket says, “The destination replied that it received too many requests.” At the 02:06 UTC cutoff, the available lookup types were job search, schedule history, delivery attempts, and delivery receipts. The model tried schedule history, found nothing, searched for jobs, found J1, and requested its delivery attempts. Those returned the HTTP 429 record A1 and the retry record P1. It chose to wait until **02:30 UTC**, citing J1 and P1. [Recorded H28 and evidence](../evaluations/heldout-v1-results.jsonl)
+
+- **Why it was allowed.** The account was bound before tool execution. The delivery lookup could only target a job the model had seen. The application checked that P1 was visible and that the submitted deadline matched a future retry. The model could read evidence and propose an action. The publisher owns private-note writes, and support owns any customer response.
+- **How it was evaluated.** H28 passed the structured checks. The note only restated the throttling and omitted the next action, so it failed human note review. In the development replay, a different proposal to wait omitted its deadline entirely. The graph rejected it and handed the observed evidence to support.
+- **What a single call would change.** Giving the same 0.5B model exactly the agent's H28 evidence produced an invalid result. Across all 30 tickets, both the agent and the same-evidence single call scored 0/30 after review. The test showed a difference in how the model investigated, with no demonstrated gain in usable decisions. Rules scored 17/30. On H19 they used a receipt correctly after a sender timeout. On H20 they recommended waiting on an already canceled retry.
+
+The follow-up H28 trace shows the fix. The graph prefetched the job index, the model selected the delivery-attempt lookup, and the model proposed waiting on P1. Application code derived the 02:30 UTC deadline and rendered the next action. In the fresh benchmark, Q01 and Q02 extend that demo. The model waits when the retry is active, then escalates when cancellation is visible. The Q02 escalation cites the right record but fails note review because it never tells support to verify the next attempt. [Follow-up traces and results](quality-improvement.md)
+
+The support-engineer workflow is a project hypothesis. The casebook models an engineer opening the job, schedule, delivery attempt and receipt records before writing an internal recommendation. It has yet to be validated with a practitioner. Explain which tradeoffs you owned and can defend from the code and the before-and-after test above. [Casebook](support-investigation-casebook.md) · [Held-out evaluation](heldout-evaluation.md)
+
+## Freshness and recovery to demonstrate
+
+Use D02 to explain when advice expires. At 02:06 the draft advises waiting for a retry due at 02:10 UTC. At the deadline the system rechecks the delivery store. A receipt already committed there can resolve the case before the notification reaches the worker. If the result remains unknown at the deadline, the case escalates. The publisher rechecks the case revision and suppresses a queued wait draft if its deadline is past or a terminal result is available.
+
+Show the Kafka test with a duplicate after the broker acknowledgment and a consumer interrupted before committing its offset. It ends with one terminal revision and one private note. The late, missing and lost-acknowledgment tests each exercise a separate recovery path. Keep the **30-second provisional event-to-note target** separate from the per-case retry deadline and use the timing report for the actual measured setup. [Kafka trace and timing](kafka-tracing.md) · [Recovery results](recovery-and-timing.md)
+
 ## Architecture
 
 ```mermaid
@@ -55,8 +73,11 @@ flowchart LR
     API --> P[(PostgreSQL cases and revisions)]
     E[Export service] --> O[(Delivery outbox and evidence)]
     P --> D[Dispatch worker]
-    O --> D
-    D --> G[LangGraph investigation]
+    O --> R[Outbox relay]
+    R --> K[Kafka]
+    K --> C[Delivery consumer]
+    C --> G[LangGraph investigation]
+    D -->|Intake and deadlines| G
     G -->|Scoped read-only tools| O
     G -->|Checkpoint and revision| P
     P --> N[Private-note publisher]
@@ -73,12 +94,14 @@ The model chooses among bounded read-only lookups. Application code verifies the
 | 1–2 · Casebook and replay | [Timestamped cases and grading examples](support-investigation-casebook.md) |
 | 3–4 · Operational evidence and baselines | [PostgreSQL evidence path and first evaluation](../README.md#exercise-the-postgresql-evidence-path) |
 | 5–6 · Bounded agent and durable waiting | [Agent replay](../README.md#run-the-bounded-langgraph-agent) and [restart test](../README.md#verify-durable-waiting) |
-| 7–8 · Helpdesk integration and recovery | [Race and timing results](recovery-and-timing.md) and [Zendesk sandbox instructions](zendesk-sandbox.md) |
-| 9 · Held-out evaluation | [Frozen 30-ticket benchmark](heldout-evaluation.md) |
+| 7–8 · Helpdesk integration and recovery | [Kafka replay and OpenTelemetry trace](kafka-tracing.md), [race and timing results](recovery-and-timing.md), and [Zendesk sandbox instructions](zendesk-sandbox.md) |
+| 9 · Held-out evaluation | [Frozen 30-ticket benchmark](heldout-evaluation.md) and [18-ticket follow-up](quality-improvement.md) |
 | 10 · Hiring demo | The three replays and failure reproduction above |
 
 **Résumé wording supported by the artifacts**
 
-> Built a LangGraph support investigator that reads account-scoped export evidence and resumes from PostgreSQL checkpoints on delivery events or deadlines. Verified recovery and one-note publication in a simulated helpdesk. On 30 synthetic held-out tickets, rules passed 17 reviews and the tested model approaches passed none.
+> Built a LangGraph support investigator with account-scoped evidence tools and Kafka-triggered resumption from PostgreSQL checkpoints. Verified one terminal decision and one simulated Zendesk note across duplicate delivery and consumer restart.
+>
+> Built a paired benchmark for missing-export triage. On 18 synthetic tickets, the agent used 46 evidence reads versus 68 for fixed input, and passed 6 cases versus 9 for fixed input and 18 for deterministic rules. Used a same-evidence comparison to isolate receipt retrieval failures.
 
 The benchmark does not estimate support time saved or production accuracy. Local timing used a simulated Zendesk endpoint. A live Zendesk sandbox run requires authorized configuration.

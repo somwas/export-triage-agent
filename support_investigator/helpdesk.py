@@ -3,8 +3,10 @@
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
+from .replay import active_retry
+from .storage import DatabaseTools
 from .zendesk import AmbiguousWrite, HelpdeskError
-from .telemetry import record
+from .telemetry import record, span
 
 
 def initialize_helpdesk(db):
@@ -69,8 +71,9 @@ def persist_clarification(db, ticket, organization, account, comment, detail):
 
 
 class Dispatcher:
-    def __init__(self, worker):
+    def __init__(self, worker, *, poll_delivery=True):
         self.worker = worker
+        self.poll_delivery = poll_delivery
 
     def tick(self):
         at = self.worker.now()
@@ -84,12 +87,12 @@ class Dispatcher:
             LEFT JOIN investigation_revisions r USING (account, case_id, revision)
             LEFT JOIN LATERAL (
                 SELECT attempt, occurred_at FROM terminal_delivery_events
-                WHERE account=c.account AND job=c.wait_job AND occurred_at BETWEEN r.decided_at AND %s
+                WHERE %s AND account=c.account AND job=c.wait_job AND occurred_at BETWEEN r.decided_at AND %s
                 ORDER BY occurred_at DESC, attempt DESC LIMIT 1
             ) event ON TRUE
             WHERE c.status='waiting' AND (c.wait_until <= %s OR event.attempt IS NOT NULL)
             ORDER BY c.wait_until, c.account, c.case_id LIMIT 20
-        """, (at, at, at)).fetchall()
+        """, (at, self.poll_delivery, at, at)).fetchall()
         for account, case, job, attempt, due, occurred in ready:
             if attempt:
                 record("delivery_observed", account=account, case=case, attempt=attempt, occurred_at=occurred)
@@ -119,7 +122,7 @@ class Publisher:
         self._reconcile()
         with self.db.transaction():
             row = self.db.execute("""
-                SELECT c.account, c.case_id, c.revision, t.ticket_id, t.organization_id, r.decision
+                SELECT c.account, c.case_id, c.revision, t.ticket_id, t.organization_id, r.decision, r.trace_context
                 FROM investigation_cases c
                 JOIN helpdesk_tickets t USING (account, case_id)
                 JOIN investigation_revisions r USING (account, case_id, revision)
@@ -129,7 +132,7 @@ class Publisher:
             """, (self.now(),)).fetchone()
             if row is None:
                 return
-            account, case, revision, ticket, organization, decision = row
+            account, case, revision, ticket, organization, decision, headers = row
             # Commit the intent before contacting Zendesk. A process killed after
             # this point can reconcile this marker, but cannot send it a second time.
             marker = self.db.execute("""
@@ -137,7 +140,11 @@ class Publisher:
                 ON CONFLICT (account, case_id, revision) DO NOTHING RETURNING marker
             """, (account, case, revision, uuid4(), self.now() + timedelta(seconds=30))).fetchone()
         if marker:
-            self._send(account, case, revision, ticket, organization, decision, marker[0])
+            with span("helpdesk.publish_note", headers=headers) as publication:
+                self._send(account, case, revision, ticket, organization, decision, marker[0])
+                status, = self.db.execute("SELECT status FROM helpdesk_publications WHERE marker=%s",
+                                          (marker[0],)).fetchone()
+                publication.set_attribute("triage.publication.status", status)
 
     def _update(self, marker, status, *, note_id=None, issue=None, delay=0):
         self.db.execute("""
@@ -160,6 +167,12 @@ class Publisher:
             if latest != revision or case_status == "queued" or (deadline is not None and deadline <= at):
                 self._update(marker, "superseded")
                 return
+            if job:
+                attempts = DatabaseTools(self.db, account, at).get_delivery_attempts(job)
+                current = active_retry(attempts, job, at)
+                if not current or current.due != deadline or current.reference not in decision["references"]:
+                    self._update(marker, "superseded")
+                    return
             outcome_available = job and self.db.execute("""
                 SELECT 1 FROM terminal_delivery_events
                 WHERE account=%s AND job=%s AND occurred_at BETWEEN (
@@ -189,16 +202,19 @@ class Publisher:
     def _reconcile(self):
         with self.db.transaction():
             row = self.db.execute("""
-                SELECT p.marker, t.ticket_id, t.organization_id FROM helpdesk_publications p
+                SELECT p.marker, t.ticket_id, t.organization_id, r.trace_context FROM helpdesk_publications p
+                JOIN investigation_revisions r USING (account, case_id, revision)
                 JOIN helpdesk_tickets t USING (account, case_id)
                 WHERE p.status IN ('sending','reconcile') AND p.next_check_at <= %s
                 ORDER BY p.next_check_at, p.marker LIMIT 1 FOR UPDATE OF p SKIP LOCKED
             """, (self.now(),)).fetchone()
             if row is None:
                 return
-            marker, ticket, organization = row
+            marker, ticket, organization, headers = row
             try:
-                note = self.provider.find_private(ticket, organization, f"[export-triage:{marker}]")
+                with span("helpdesk.reconcile_note", headers=headers) as reconciliation:
+                    note = self.provider.find_private(ticket, organization, f"[export-triage:{marker}]")
+                    reconciliation.set_attribute("triage.publication.found", note is not None)
             except HelpdeskError as exc:
                 self._update(marker, "reconcile", issue=str(exc), delay=60)
                 return

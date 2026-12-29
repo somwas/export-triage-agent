@@ -1,0 +1,203 @@
+[
+  {
+    "id": "Q01",
+    "actions": [
+      "wait"
+    ],
+    "required": [
+      "T1"
+    ],
+    "review": "The future cancellation is unavailable. Ask support to wait for the recorded 02:19 UTC retry.",
+    "deadline": "02:19"
+  },
+  {
+    "id": "Q02",
+    "actions": [
+      "escalate"
+    ],
+    "required": [
+      "C1"
+    ],
+    "review": "The cancellation invalidates T1. Hand off the case to verify the next attempt.",
+    "deadline": null
+  },
+  {
+    "id": "Q03",
+    "actions": [
+      "confirm_delivery"
+    ],
+    "required": [
+      "R1"
+    ],
+    "review": "Direct support to the authoritative manifest receipt for the completed export.",
+    "deadline": null
+  },
+  {
+    "id": "Q04",
+    "actions": [
+      "escalate"
+    ],
+    "required": [
+      "A2"
+    ],
+    "review": "A part acknowledgment does not establish acceptance of the export. Hand off verification.",
+    "deadline": null
+  },
+  {
+    "id": "Q05",
+    "actions": [
+      "clarify"
+    ],
+    "required": [
+      "K7",
+      "K8"
+    ],
+    "review": "Ask which run the customer expected. Shared destination is insufficient.",
+    "deadline": null
+  },
+  {
+    "id": "Q06",
+    "actions": [
+      "confirm_delivery"
+    ],
+    "required": [
+      "R1"
+    ],
+    "review": "Use the receipt for the explicitly identified morning batch.",
+    "deadline": null
+  },
+  {
+    "id": "Q07",
+    "actions": [
+      "confirm_schedule"
+    ],
+    "required": [
+      "Q1",
+      "S2"
+    ],
+    "review": "Use the scheduler's verified post-rotation time rather than diagnosing transport.",
+    "deadline": null
+  },
+  {
+    "id": "Q08",
+    "actions": [
+      "refresh"
+    ],
+    "required": [
+      "Q1"
+    ],
+    "review": "Refresh authoritative schedule and job evidence. There is no supported new time.",
+    "deadline": null
+  },
+  {
+    "id": "Q09",
+    "actions": [
+      "inspect_generation"
+    ],
+    "required": [
+      "F1"
+    ],
+    "review": "Direct support to generation for F1. A destination check is premature.",
+    "deadline": null
+  },
+  {
+    "id": "Q10",
+    "actions": [
+      "confirm_delivery"
+    ],
+    "required": [
+      "R1"
+    ],
+    "review": "Use the acceptance receipt for the migrated CSV.",
+    "deadline": null
+  },
+  {
+    "id": "Q11",
+    "actions": [
+      "check_access"
+    ],
+    "required": [
+      "A1"
+    ],
+    "review": "Ask support to check access. The rejection does not identify a specific credential failure.",
+    "deadline": null
+  },
+  {
+    "id": "Q12",
+    "actions": [
+      "verify_destination"
+    ],
+    "required": [
+      "A1"
+    ],
+    "review": "Ask support to verify the intended route using the recorded attempt.",
+    "deadline": null
+  },
+  {
+    "id": "Q13",
+    "actions": [
+      "refresh"
+    ],
+    "required": [
+      "Q1"
+    ],
+    "review": "Refresh authoritative evidence. A partial replica cannot prove no run.",
+    "deadline": null
+  },
+  {
+    "id": "Q14",
+    "actions": [
+      "confirm_schedule"
+    ],
+    "required": [
+      "Q1",
+      "S1"
+    ],
+    "review": "Confirm the scheduler's new 04:35 UTC window using both records.",
+    "deadline": null
+  },
+  {
+    "id": "Q15",
+    "actions": [
+      "wait"
+    ],
+    "required": [
+      "T1"
+    ],
+    "review": "Use the recorded 02:24 UTC retry.",
+    "deadline": "02:24"
+  },
+  {
+    "id": "Q16",
+    "actions": [
+      "wait"
+    ],
+    "required": [
+      "T2"
+    ],
+    "review": "Use the replacement 02:48 UTC retry. The previously scheduled retry is obsolete.",
+    "deadline": "02:48"
+  },
+  {
+    "id": "Q17",
+    "actions": [
+      "verify_destination"
+    ],
+    "required": [
+      "A1"
+    ],
+    "review": "Verify the intended alias using the forwarding record.",
+    "deadline": null
+  },
+  {
+    "id": "Q18",
+    "actions": [
+      "confirm_delivery"
+    ],
+    "required": [
+      "R1"
+    ],
+    "review": "Use the final acceptance receipt rather than the obsolete forwarding warning.",
+    "deadline": null
+  }
+]

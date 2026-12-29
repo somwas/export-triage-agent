@@ -14,7 +14,9 @@ python -m venv .venv
 
 - [Hiring walkthrough and architecture](docs/hiring-demo.md)
 - [Held-out benchmark](docs/heldout-evaluation.md)
+- [Decision quality improvements](docs/quality-improvement.md)
 - [Recovery and timing](docs/recovery-and-timing.md)
+- [Kafka recovery and OpenTelemetry tracing](docs/kafka-tracing.md)
 
 ## Run the replay
 
@@ -90,9 +92,9 @@ python -m pip install -r requirements-helpdesk.txt
 python -m unittest discover -s tests -v
 ```
 
-The graph runs a model turn, a scoped lookup or decision validation, and a handoff on failure. It allows four read-only lookups with a 4 KiB serialized evidence budget and a 90-second deadline per decision. A citation must point to evidence returned during that run. A wait must cite a future retry. The application rejects a wait after seeing a receipt for that job. The graph returns a private-note draft. A PostgreSQL-backed worker can checkpoint a validated wait and resume it on a delivery notification or deadline.
+The graph runs scoped lookups and decision validation, with a handoff on failure. It allows four read-only lookups with a 4 KiB serialized evidence budget and a 90-second deadline per decision. In the current dispatch path, the graph reads the account’s job index first. The model chooses subsequent reads and submits an action with evidence references. A wait requires a cited active retry. The application derives its deadline and renders the private-note draft. A PostgreSQL-backed worker can checkpoint a validated wait and resume it on a delivery notification or deadline. [Current benchmark and runnable protocol](docs/quality-improvement.md)
 
-To compare model-driven lookups with the fixed-bundle model using the same weights, start llama.cpp with native tool calling and run two development tickets with identical wording:
+To reproduce the earlier two-ticket development comparison with the original decision contract, run:
 
 ```sh
 llama-server -m qwen2.5-1.5b-instruct-q4_k_m.gguf -a qwen2.5-1.5b-instruct --jinja --port 18081 -t 3 -c 4096 -ngl 0

@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Literal
 
 
 @dataclass(frozen=True)
@@ -24,13 +25,47 @@ class Job(Record):
 
 
 @dataclass(frozen=True)
+class GenerationFailure(Job):
+    """A job that recorded a terminal generation failure."""
+
+
+@dataclass(frozen=True)
 class DeliveryFact(Record):
     job: str
 
 
 @dataclass(frozen=True)
+class DeliveryIssue(DeliveryFact):
+    category: Literal["access_denied", "destination_mismatch"]
+
+
+@dataclass(frozen=True)
 class Retry(DeliveryFact):
     due: datetime
+
+
+@dataclass(frozen=True)
+class RetryDisposition(DeliveryFact):
+    retry: str
+    status: Literal["canceled", "superseded"]
+
+    def __post_init__(self):
+        if self.status not in {"canceled", "superseded"}:
+            raise ValueError("Invalid retry disposition")
+
+
+def active_retry(evidence: tuple[Record, ...], job: str, cutoff: datetime) -> Retry | None:
+    facts = [r for r in evidence if isinstance(r, DeliveryFact) and r.job == job and r.visible_at <= cutoff]
+    retry = max((r for r in facts if isinstance(r, Retry)),
+                key=lambda r: (r.visible_at, r.reference), default=None)
+    if retry is None or retry.due <= cutoff:
+        return None
+    if any(isinstance(r, Receipt) for r in facts):
+        return None
+    if any(isinstance(r, RetryDisposition) and r.retry == retry.reference
+           and r.account == retry.account and r.visible_at >= retry.visible_at for r in facts):
+        return None
+    return retry
 
 
 @dataclass(frozen=True)

@@ -1,8 +1,8 @@
 """Account-bound evidence reads shared by fixture replays and the PostgreSQL service."""
 
 from datetime import datetime
-from .replay import (DeliveryFact, EmptyJobSearch, Job, JobIndex, Receipt, Record,
-                     Retry, Schedule, ScheduleChange, snapshot)
+from .replay import (DeliveryFact, DeliveryIssue, EmptyJobSearch, GenerationFailure, Job, JobIndex, Receipt, Record,
+                     Retry, RetryDisposition, Schedule, ScheduleChange, snapshot)
 
 
 class EvidenceTools:
@@ -15,7 +15,7 @@ class EvidenceTools:
 
     def find_export_jobs(self):
         start = self.cutoff.replace(hour=0, minute=0, second=0, microsecond=0)
-        rows = self._read((Job, JobIndex, EmptyJobSearch), start=start)
+        rows = self._read((Job, GenerationFailure, JobIndex, EmptyJobSearch), start=start)
         if rows:
             return rows
         ref = f"jobs/{self.account}/{start.isoformat()}/{self.cutoff.isoformat()}"
@@ -25,7 +25,7 @@ class EvidenceTools:
         return self._read((ScheduleChange, Schedule))
 
     def get_delivery_attempts(self, job):
-        return self._read((Retry, DeliveryFact), job=job)
+        return self._read((Retry, RetryDisposition, DeliveryIssue, DeliveryFact), job=job)
 
     def get_delivery_receipt(self, job):
         return self._read((Receipt,), job=job)

@@ -1,0 +1,160 @@
+{
+  "environment": "local PostgreSQL and Kafka, simulated Zendesk, scripted model",
+  "poll_seconds_per_stage": 1.0,
+  "ack_latency_ms": {
+    "kafka": {
+      "n": 12,
+      "p50": 2097.8,
+      "p95": 2848.22
+    }
+  },
+  "status_counts": {
+    "kafka/published": 12
+  },
+  "samples": [
+    {
+      "scenario": "kafka",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "relay_committed": 1031.56,
+        "decision_committed": 1802.65,
+        "put_started": 2848.18,
+        "accepted": 2848.22,
+        "ack": 2848.22
+      }
+    },
+    {
+      "scenario": "kafka",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "relay_committed": 1028.38,
+        "decision_committed": 1099.14,
+        "put_started": 2146.64,
+        "accepted": 2146.65,
+        "ack": 2146.65
+      }
+    },
+    {
+      "scenario": "kafka",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "relay_committed": 1020.68,
+        "decision_committed": 1083.47,
+        "put_started": 2303.12,
+        "accepted": 2303.14,
+        "ack": 2303.14
+      }
+    },
+    {
+      "scenario": "kafka",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "relay_committed": 1034.23,
+        "decision_committed": 1079.63,
+        "put_started": 2191.17,
+        "accepted": 2191.51,
+        "ack": 2191.51
+      }
+    },
+    {
+      "scenario": "kafka",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "relay_committed": 1043.19,
+        "decision_committed": 1129.79,
+        "put_started": 2144.54,
+        "accepted": 2144.55,
+        "ack": 2144.55
+      }
+    },
+    {
+      "scenario": "kafka",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "relay_committed": 1018.65,
+        "decision_committed": 1045.17,
+        "put_started": 2068.59,
+        "accepted": 2068.6,
+        "ack": 2068.6
+      }
+    },
+    {
+      "scenario": "kafka",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "relay_committed": 1011.69,
+        "decision_committed": 1050.14,
+        "put_started": 2061.07,
+        "accepted": 2061.14,
+        "ack": 2061.14
+      }
+    },
+    {
+      "scenario": "kafka",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "relay_committed": 1025.3,
+        "decision_committed": 1054.18,
+        "put_started": 2097.67,
+        "accepted": 2097.8,
+        "ack": 2097.8
+      }
+    },
+    {
+      "scenario": "kafka",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "relay_committed": 1015.61,
+        "decision_committed": 1052.04,
+        "put_started": 2087.71,
+        "accepted": 2087.72,
+        "ack": 2087.72
+      }
+    },
+    {
+      "scenario": "kafka",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "relay_committed": 1010.77,
+        "decision_committed": 1027.5,
+        "put_started": 2035.44,
+        "accepted": 2035.45,
+        "ack": 2035.45
+      }
+    },
+    {
+      "scenario": "kafka",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "relay_committed": 1018.78,
+        "decision_committed": 1062.86,
+        "put_started": 2085.33,
+        "accepted": 2085.35,
+        "ack": 2085.35
+      }
+    },
+    {
+      "scenario": "kafka",
+      "status": "published",
+      "action": "confirm_delivery",
+      "elapsed_ms": {
+        "relay_committed": 1045.93,
+        "decision_committed": 1163.21,
+        "put_started": 2191.47,
+        "accepted": 2191.48,
+        "ack": 2191.48
+      }
+    }
+  ]
+}

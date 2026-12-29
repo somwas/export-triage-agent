@@ -1,0 +1,284 @@
+{
+  "tickets": 18,
+  "reviewed_unique_notes": 51,
+  "methods": {
+    "rules": {
+      "passed": 18,
+      "eligible": 18,
+      "structured_pass": 18,
+      "no_valid_recommendation": 0,
+      "p50_ms": 0.18,
+      "p95_ms": 4.44,
+      "completed_model_responses": 0,
+      "tool_reads": 68,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_model_fees_usd": 0,
+      "consequential_findings": {},
+      "pairs_passed": 9,
+      "note_review": {
+        "eligible": 18,
+        "passed": 18
+      },
+      "stage_passes": {
+        "contract": 18,
+        "retrieval": 18,
+        "decision": 18
+      }
+    },
+    "fixed": {
+      "passed": 9,
+      "eligible": 18,
+      "structured_pass": 11,
+      "no_valid_recommendation": 1,
+      "p50_ms": 19188.7,
+      "p95_ms": 28400.4,
+      "completed_model_responses": 18,
+      "tool_reads": 68,
+      "input_tokens": 9584,
+      "output_tokens": 549,
+      "api_model_fees_usd": 0,
+      "consequential_findings": {
+        "incomplete action": 7,
+        "unnecessary escalation": 2,
+        "wrong job": 1
+      },
+      "pairs_passed": 2,
+      "note_review": {
+        "eligible": 17,
+        "passed": 9
+      },
+      "stage_passes": {
+        "contract": 18,
+        "retrieval": 18,
+        "decision": 11
+      }
+    },
+    "agent": {
+      "passed": 6,
+      "eligible": 18,
+      "structured_pass": 7,
+      "no_valid_recommendation": 2,
+      "p50_ms": 46180.04,
+      "p95_ms": 90067.41,
+      "completed_model_responses": 44,
+      "tool_reads": 46,
+      "input_tokens": 28596,
+      "output_tokens": 1051,
+      "api_model_fees_usd": 0,
+      "consequential_findings": {
+        "incomplete action": 11,
+        "unnecessary escalation": 7
+      },
+      "pairs_passed": 2,
+      "note_review": {
+        "eligible": 16,
+        "passed": 7
+      },
+      "stage_passes": {
+        "contract": 16,
+        "retrieval": 15,
+        "decision": 7
+      }
+    },
+    "same_evidence": {
+      "passed": 7,
+      "eligible": 18,
+      "structured_pass": 9,
+      "no_valid_recommendation": 1,
+      "p50_ms": 59272.74,
+      "p95_ms": 113311.19,
+      "completed_model_responses": 18,
+      "tool_reads": 46,
+      "input_tokens": 9336,
+      "output_tokens": 569,
+      "api_model_fees_usd": 0,
+      "consequential_findings": {
+        "incomplete action": 10,
+        "unnecessary escalation": 3
+      },
+      "total_responses_including_agent": 62,
+      "input_tokens_including_agent": 37932,
+      "output_tokens_including_agent": 1620,
+      "pairs_passed": 1,
+      "note_review": {
+        "eligible": 17,
+        "passed": 7
+      },
+      "stage_passes": {
+        "contract": 18,
+        "retrieval": 15,
+        "decision": 9
+      }
+    }
+  },
+  "finding_denominators": {
+    "unnecessary escalation": 16,
+    "missed required escalation": 2,
+    "incomplete action": 18,
+    "premature rerun": 18,
+    "unsupported diagnosis": 18,
+    "wrong job": 18
+  },
+  "passed_by_case": {
+    "Q01": {
+      "family": "lease_guard_visible_at_cutoff",
+      "methods": [
+        "rules",
+        "fixed",
+        "agent",
+        "same_evidence"
+      ]
+    },
+    "Q02": {
+      "family": "lease_guard_visible_at_cutoff",
+      "methods": [
+        "rules"
+      ]
+    },
+    "Q03": {
+      "family": "multipart_acknowledgment",
+      "methods": [
+        "rules",
+        "fixed"
+      ]
+    },
+    "Q04": {
+      "family": "multipart_acknowledgment",
+      "methods": [
+        "rules"
+      ]
+    },
+    "Q05": {
+      "family": "audit_period_reference",
+      "methods": [
+        "rules",
+        "same_evidence"
+      ]
+    },
+    "Q06": {
+      "family": "audit_period_reference",
+      "methods": [
+        "rules",
+        "fixed"
+      ]
+    },
+    "Q07": {
+      "family": "certificate_rotation_schedule_window",
+      "methods": [
+        "rules"
+      ]
+    },
+    "Q08": {
+      "family": "certificate_rotation_schedule_window",
+      "methods": [
+        "rules"
+      ]
+    },
+    "Q09": {
+      "family": "export_contract_transition",
+      "methods": [
+        "rules",
+        "agent"
+      ]
+    },
+    "Q10": {
+      "family": "export_contract_transition",
+      "methods": [
+        "rules",
+        "fixed",
+        "agent",
+        "same_evidence"
+      ]
+    },
+    "Q11": {
+      "family": "handover_access_or_route",
+      "methods": [
+        "rules"
+      ]
+    },
+    "Q12": {
+      "family": "handover_access_or_route",
+      "methods": [
+        "rules"
+      ]
+    },
+    "Q13": {
+      "family": "replica_recovery_boundary",
+      "methods": [
+        "rules",
+        "fixed",
+        "agent",
+        "same_evidence"
+      ]
+    },
+    "Q14": {
+      "family": "replica_recovery_boundary",
+      "methods": [
+        "rules"
+      ]
+    },
+    "Q15": {
+      "family": "maintenance_queue_transfer",
+      "methods": [
+        "rules",
+        "fixed",
+        "agent",
+        "same_evidence"
+      ]
+    },
+    "Q16": {
+      "family": "maintenance_queue_transfer",
+      "methods": [
+        "rules",
+        "fixed",
+        "agent",
+        "same_evidence"
+      ]
+    },
+    "Q17": {
+      "family": "forwarder_alias_receipt",
+      "methods": [
+        "rules",
+        "fixed",
+        "same_evidence"
+      ]
+    },
+    "Q18": {
+      "family": "forwarder_alias_receipt",
+      "methods": [
+        "rules",
+        "fixed"
+      ]
+    }
+  },
+  "paired_families": 9,
+  "agent_vs_rules": {
+    "improved": [],
+    "regressed": [
+      "Q02",
+      "Q03",
+      "Q04",
+      "Q05",
+      "Q06",
+      "Q07",
+      "Q08",
+      "Q11",
+      "Q12",
+      "Q14",
+      "Q17",
+      "Q18"
+    ]
+  },
+  "agent_vs_fixed": {
+    "improved": [
+      "Q09"
+    ],
+    "regressed": [
+      "Q03",
+      "Q06",
+      "Q17",
+      "Q18"
+    ]
+  }
+}

@@ -11,9 +11,10 @@ from urllib.error import HTTPError, URLError
 from langgraph.graph import END, START, StateGraph
 
 from .baseline import Decision
+from .decision_contract import decode_investigation_decision
 from .evidence import EvidenceTools
-from .replay import Job, Receipt, Record, Retry, snapshot
-from .single_call import decode_decision, evidence_json
+from .replay import Job, Record, snapshot
+from .single_call import evidence_json
 from .telemetry import record
 
 TOOL_DESCRIPTIONS = {
@@ -62,6 +63,7 @@ def investigate(
     model: Model,
     *,
     max_lookups: int = 4,
+    prefetch_jobs: bool = False,
     evidence_bytes: int = 4096,
     timeout: float = 90,
     clock: Callable[[], float] = monotonic,
@@ -141,14 +143,7 @@ def investigate(
     def validate(state: State) -> State:
         evidence = state["evidence"]
         try:
-            decision = decode_decision(state["selection"], evidence, cutoff)
-            if not decision.references and decision.action not in {"escalate", "refresh"}:
-                raise ValueError("Decision requires evidence")
-            if decision.action == "wait":
-                retry_jobs = {r.job for r in evidence if isinstance(r, Retry)
-                              and r.reference in decision.references and r.due == decision.deadline}
-                if any(isinstance(r, Receipt) and r.job in retry_jobs for r in evidence):
-                    raise ValueError("Delivery is already confirmed")
+            decision = decode_investigation_decision(state["selection"], evidence, cutoff)
         except (ValueError, KeyError, TypeError):
             return {"stop_reason": "invalid_decision"}
         return {"decision": decision, "stop_reason": "decision"}
@@ -168,12 +163,14 @@ def investigate(
     graph.add_node("lookup", lookup)
     graph.add_node("validate", validate)
     graph.add_node("handoff", handoff)
-    graph.add_edge(START, "choose")
+    graph.add_edge(START, "lookup" if prefetch_jobs else "choose")
     graph.add_conditional_edges("choose", route, ["lookup", "validate", "handoff"])
     graph.add_conditional_edges("lookup", lambda s: "handoff" if s.get("stop_reason") else "choose",
                                 ["handoff", "choose"])
     graph.add_conditional_edges("validate", finish_route, [END, "handoff"])
     graph.add_edge("handoff", END)
-    state = graph.compile().invoke({"trace": (), "evidence": ()},
-                                   {"recursion_limit": 2 * max_lookups + 5})
+    initial: State = {"trace": (), "evidence": ()}
+    if prefetch_jobs:
+        initial["selection"] = ToolCall("find_export_jobs")
+    state = graph.compile().invoke(initial, {"recursion_limit": 2 * max_lookups + 5})
     return Investigation(state["decision"], state["evidence"], state["trace"], state["stop_reason"])

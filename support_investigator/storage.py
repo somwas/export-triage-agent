@@ -8,10 +8,12 @@ from datetime import datetime
 from psycopg.types.json import Jsonb
 
 from .evidence import EvidenceTools
-from .replay import DeliveryFact, EmptyJobSearch, Job, JobIndex, Receipt, Retry, Schedule, ScheduleChange
+from .telemetry import span, trace_headers
+from .replay import (DeliveryFact, DeliveryIssue, EmptyJobSearch, GenerationFailure, Job, JobIndex,
+                     Receipt, Retry, RetryDisposition, Schedule, ScheduleChange)
 
-KINDS = {cls.__name__: cls for cls in (Job, JobIndex, EmptyJobSearch, Schedule, ScheduleChange,
-                                      DeliveryFact, Retry, Receipt)}
+KINDS = {cls.__name__: cls for cls in (Job, JobIndex, GenerationFailure, EmptyJobSearch, Schedule, ScheduleChange,
+                                      DeliveryFact, DeliveryIssue, Retry, RetryDisposition, Receipt)}
 
 
 def initialize(db):
@@ -30,6 +32,11 @@ def initialize(db):
             account text, job text, attempt text, outcome text NOT NULL,
             occurred_at timestamptz NOT NULL, retry_at timestamptz,
             PRIMARY KEY(account, job, attempt), FOREIGN KEY(account,job) REFERENCES exports);
+        ALTER TABLE outbox ADD COLUMN IF NOT EXISTS kafka_published_at timestamptz;
+        ALTER TABLE outbox ADD COLUMN IF NOT EXISTS trace_context jsonb NOT NULL DEFAULT '{}';
+        CREATE INDEX IF NOT EXISTS outbox_unpublished ON outbox(occurred_at)
+            WHERE kafka_published_at IS NULL AND
+            (outcome IN ('success', 'rejected') OR (outcome='timeout' AND retry_at IS NULL));
         CREATE OR REPLACE VIEW terminal_delivery_events AS
             SELECT account,job,attempt,outcome,occurred_at FROM outbox
             WHERE outcome IN ('success', 'rejected') OR (outcome='timeout' AND retry_at IS NULL)
@@ -81,7 +88,7 @@ def deliver(db, account, job, attempt, outcome, at, *, retry_at=None):
         raise ValueError("Unknown delivery outcome")
     if retry_at is not None and (outcome != "timeout" or retry_at <= at):
         raise ValueError("Only a timeout can schedule a future retry")
-    with db.transaction():
+    with span("export.commit_delivery", attributes={"triage.outcome": outcome}), db.transaction():
         row = db.execute("SELECT destination,content FROM exports WHERE account=%s AND job=%s FOR UPDATE",
                          (account, job)).fetchone()
         if row is None:
@@ -100,10 +107,16 @@ def deliver(db, account, job, attempt, outcome, at, *, retry_at=None):
         ref = f"{job}/{attempt}"
         descriptions = {"success": "Destination accepted delivery", "timeout": "Delivery timed out",
                         "rejected": "Destination rejected write access"}
-        insert_record(db, DeliveryFact(ref, account, at, descriptions[outcome], job))
+        if outcome == "rejected":
+            insert_record(db, DeliveryIssue(ref, account, at, descriptions[outcome], job, "access_denied"))
+        else:
+            insert_record(db, DeliveryFact(ref, account, at, descriptions[outcome], job))
         if outcome == "success":
             db.execute("INSERT INTO accepted_exports VALUES (%s,%s,%s,%s)", (account, job, attempt, content))
             insert_record(db, Receipt(ref + "/receipt", account, at, f"{destination} accepted {job}", job))
         if retry_at:
             insert_record(db, Retry(ref + "/retry", account, at, f"Retry due at {retry_at.isoformat()}", job, retry_at))
-        db.execute("INSERT INTO outbox VALUES (%s,%s,%s,%s,%s,%s)", (account, job, attempt, outcome, at, retry_at))
+        db.execute("""
+            INSERT INTO outbox(account, job, attempt, outcome, occurred_at, retry_at, trace_context)
+            VALUES (%s,%s,%s,%s,%s,%s,%s)
+        """, (account, job, attempt, outcome, at, retry_at, Jsonb(trace_headers())))

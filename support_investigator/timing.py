@@ -28,7 +28,7 @@ def scripted_wait(ticket, cutoff, evidence, trace, timeout):
                        "references": ["E17/A1/retry"], "deadline": case_time("02:10").isoformat()})
 
 
-def measure(db, ticket, scenario, poll_seconds):
+def measure(db, ticket, scenario, poll_seconds, *, dispatch_event=None):
     account = f"Timing-{ticket}"
     create_export(db, account, "E17", "Finance", case_time("02:04"), [["example"], ["1"]])
     deliver(db, account, "E17", "A1", "timeout", case_time("02:05"), retry_at=case_time("02:10"))
@@ -63,7 +63,9 @@ def measure(db, ticket, scenario, poll_seconds):
             deliver(db, account, "E17", "A2", "success", clock)
         start = monotonic()
         sleep(poll_seconds)
-        if scenario in {"deadline", "missing"}:
+        if dispatch_event is not None:
+            dispatch_event(db, worker, times)
+        elif scenario in {"deadline", "missing"}:
             worker.on_deadline(account, str(ticket))
         else:
             dispatcher.tick()
@@ -104,11 +106,40 @@ def summarize(samples):
     }, "status_counts": dict(status)}
 
 
+
+def measure_kafka(db, topic, bootstrap, samples, poll_seconds):
+    from .kafka import consume_one, create_topic, make_consumer, make_producer, relay_one
+
+    create_topic(bootstrap, topic)
+    producer = make_producer(bootstrap)
+    consumer = make_consumer(bootstrap, topic, topic)
+
+    def dispatch_event(db, worker, times):
+        if not relay_one(db, producer, topic):
+            raise RuntimeError("Expected an unpublished terminal delivery")
+        times["relay_committed"] = monotonic()
+        deadline = monotonic() + 15
+        while monotonic() < deadline:
+            if consume_one(consumer, worker, timeout=0.5):
+                return
+        raise TimeoutError("Kafka did not deliver the terminal event")
+
+    try:
+        return [measure(db, n, "kafka", poll_seconds, dispatch_event=dispatch_event)
+                for n in range(1, samples + 1)]
+    finally:
+        consumer.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--samples", type=int, default=12)
     parser.add_argument("--poll-seconds", type=float, default=0.05)
+    parser.add_argument("--kafka", action="store_true", help="Sample the real Kafka delivery path")
     args = parser.parse_args()
+    bootstrap = os.getenv("TRIAGE_TEST_KAFKA")
+    if args.kafka and not bootstrap:
+        parser.error("Set TRIAGE_TEST_KAFKA to a disposable broker")
     if args.samples < 1 or args.poll_seconds < 0:
         parser.error("samples must be positive and poll delay must be nonnegative")
     schema = "timing_" + uuid4().hex
@@ -119,10 +150,15 @@ def main():
             initialize(db)
             initialize_waiting(db)
             initialize_helpdesk(db)
-            scenarios = ("event", "deadline") * args.samples + ("missing", "lost_ack", "outage")
-            samples = [measure(db, n, scenario, args.poll_seconds)
-                       for n, scenario in enumerate(scenarios, start=1)]
-            print(json.dumps({"environment": "local PostgreSQL and simulated Zendesk, scripted model",
+            if args.kafka:
+                samples = measure_kafka(db, schema, bootstrap, args.samples, args.poll_seconds)
+                environment = "local PostgreSQL and Kafka, simulated Zendesk, scripted model"
+            else:
+                scenarios = ("event", "deadline") * args.samples + ("missing", "lost_ack", "outage")
+                samples = [measure(db, n, scenario, args.poll_seconds)
+                           for n, scenario in enumerate(scenarios, start=1)]
+                environment = "local PostgreSQL and simulated Zendesk, scripted model"
+            print(json.dumps({"environment": environment,
                               "poll_seconds_per_stage": args.poll_seconds,
                               **summarize(samples), "samples": samples}, indent=2))
         finally:
