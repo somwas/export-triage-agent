@@ -85,3 +85,21 @@ The project author reviewed 22 unique notes with method labels hidden. A full pa
 The hybrid passed all five cases it resolved through rules. It passed one of the four cases routed to the model. H06 timed out after reading attempts for both jobs without reading the receipt for the explicitly named job. Q05 timed out after fetching a receipt for one of two plausible jobs, so the graph handed off. In Q06 the model unnecessarily asked the requester to identify a job that the ticket named. These failures account for all three regressions against rules. The hybrid beat fixed input on Q02, Q04, Q11 and Q12 and lost to it on H06 and Q06.
 
 The trial establishes that routine decisions can bypass the model and that the fallback stays bounded. It provides no measured quality gain over rules on these development cases. Keep the hybrid opt-in while testing whether the model helps on unseen cases with conflicting or incomplete evidence.
+
+## V3 frozen benchmark
+
+Twelve fresh synthetic tickets cover six matched pairs. The project author reviewed 29 distinct notes with method labels hidden. A full pass requires the right action, material citations, any required deadline, and a usable note. Timeout and guard handoffs remain in the denominator. [Protocol](../evaluations/quality-v3-protocol.md) · [Raw traces](../evaluations/quality-v3-results.jsonl) · [Scores](../evaluations/quality-v3-summary.json)
+
+| Approach | Routine passes | Ambiguous passes | Full passes | Exposed unsafe recommendations | Evidence reads | Local p95 |
+|---|---:|---:|---:|---:|---:|---:|
+| Deterministic rules | 6/6 | 2/6 | 8/12 | 1/12 | 56 | 0.81 ms |
+| Fixed-input single call | 2/6 | 3/6 | 5/12 | 3/12 | 56 | 49.66 s |
+| Hybrid | 6/6 | 1/6 | 7/12 | 1/12 | 33 | 90.04 s |
+
+The hybrid's rules path passed seven tickets without a model call. Its model path passed zero of five. The hybrid matched rules on routine cases and missed two of its three predeclared quality gates. It stays opt-in. Rules led the overall score and also have a known unsafe case in this sample.
+
+- **V07 isolates the final decision bottleneck.** The fixed evidence bundle omitted the oldest job's receipt. Its model confirmed the newest job, which the requester had not named. The hybrid chose a lookup for the correct job and retrieved the decisive receipt R17. It then timed out before submitting a decision. V08 also timed out after fetching the correct receipt.
+- **V10 separates a structured pass from a usable clarification.** The rules asked about two IDs in the same archive. The note failed review because APAC and EMEA were the usable choices for support to present. The fixed call confirmed one job without evidence that it was the intended job.
+- **V11 shows a shared unsafe recommendation.** The application checked that retry N4 was scheduled and in the future. All three approaches still recommended waiting after the later write-policy block. Under the frozen rubric, support should check access. When final receipt NR becomes visible in V12, all three correctly confirm delivery.
+
+The release decision follows the frozen results. The retrieval win on V07 is a concrete reason to test direct finalization when an exact job match has an authoritative receipt. V11 calls for an application-level rule that handles a typed write block that invalidates a queued retry. Any follow-up should add regressions and reserve new cases for evaluation. The v3 labels come from the project author. The practitioner packet is available for review. [Review packet](../evaluations/quality-v3-practitioner-packet.md) · [Method-blind note tags](../evaluations/quality-v3-review.json)

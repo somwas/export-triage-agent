@@ -15,6 +15,7 @@ python -m venv .venv
 - [Hiring walkthrough and architecture](docs/hiring-demo.md)
 - [Held-out benchmark](docs/heldout-evaluation.md)
 - [Decision quality improvements](docs/quality-improvement.md)
+- [V3 paired benchmark](docs/quality-improvement.md#v3-frozen-benchmark)
 - [Recovery and timing](docs/recovery-and-timing.md)
 - [Kafka recovery and OpenTelemetry tracing](docs/kafka-tracing.md)
 

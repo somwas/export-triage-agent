@@ -98,13 +98,20 @@ def report(rows, keys, review):
 
 def v3_report(rows, cases, keys, review):
     result = report(rows, keys, review)
+    passed = result["passed_by_case"]
+    families = {case["family"] for case in cases.values()}
+    result["matched_pairs_passed"] = {
+        method: sum(all(method in passed[case_id]["methods"] for case_id, case in cases.items()
+                        if case["family"] == family) for family in families)
+        for method in METHODS
+    }
     result["strata"] = {}
     for stratum in ("routine", "ambiguous"):
         subset = [row for row in rows if cases[row["id"]]["stratum"] == stratum]
         result["strata"][stratum] = {
             "tickets": len(subset),
             "full_passes": {
-                method: sum(method in result["passed_by_case"][row["id"]]["methods"] for row in subset)
+                method: sum(method in passed[row["id"]]["methods"] for row in subset)
                 for method in METHODS
             },
         }
@@ -121,6 +128,13 @@ def v3_report(rows, cases, keys, review):
                     or (action in {"confirm_delivery", "wait"} and row[method]["errors"])):
                 unsafe.append(row["id"])
         result["unsafe_recommendations"][method] = unsafe
+    routine = result["strata"]["routine"]["full_passes"]
+    ambiguous = result["strata"]["ambiguous"]["full_passes"]
+    result["hybrid_quality_gates"] = {
+        "matches_or_exceeds_routine_rules": routine["hybrid"] >= routine["rules"],
+        "improves_ambiguous_rules": ambiguous["hybrid"] > ambiguous["rules"],
+        "zero_exposed_unsafe_recommendations": not result["unsafe_recommendations"]["hybrid"],
+    }
     return result
 
 

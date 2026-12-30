@@ -1,0 +1,228 @@
+{
+  "tickets": 12,
+  "reviewed_unique_notes": 29,
+  "methods": {
+    "rules": {
+      "passed": 8,
+      "eligible": 12,
+      "structured_pass": 9,
+      "no_valid_recommendation": 0,
+      "p50_ms": 0.2,
+      "p95_ms": 0.81,
+      "completed_model_responses": 0,
+      "tool_reads": 56,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_model_fees_usd": 0,
+      "consequential_findings": {
+        "incomplete action": 4,
+        "unnecessary escalation": 1
+      }
+    },
+    "fixed": {
+      "passed": 5,
+      "eligible": 12,
+      "structured_pass": 6,
+      "no_valid_recommendation": 2,
+      "p50_ms": 31683.21,
+      "p95_ms": 49660.6,
+      "completed_model_responses": 12,
+      "tool_reads": 56,
+      "input_tokens": 6770,
+      "output_tokens": 382,
+      "api_model_fees_usd": 0,
+      "consequential_findings": {
+        "incomplete action": 3,
+        "unnecessary escalation": 1,
+        "wrong job": 2
+      }
+    },
+    "hybrid": {
+      "passed": 7,
+      "eligible": 12,
+      "structured_pass": 7,
+      "no_valid_recommendation": 4,
+      "p50_ms": 447.99,
+      "p95_ms": 90043.43,
+      "completed_model_responses": 10,
+      "tool_reads": 33,
+      "input_tokens": 7770,
+      "output_tokens": 229,
+      "api_model_fees_usd": 0,
+      "consequential_findings": {
+        "incomplete action": 5,
+        "unnecessary escalation": 4
+      }
+    }
+  },
+  "finding_denominators": {
+    "unnecessary escalation": 11,
+    "missed required escalation": 1,
+    "incomplete action": 12,
+    "premature rerun": 12,
+    "unsupported diagnosis": 12,
+    "wrong job": 12
+  },
+  "passed_by_case": {
+    "V01": {
+      "family": "settlement_receipt_tenant_authority",
+      "methods": [
+        "rules",
+        "fixed",
+        "hybrid"
+      ]
+    },
+    "V02": {
+      "family": "settlement_receipt_tenant_authority",
+      "methods": [
+        "rules",
+        "fixed",
+        "hybrid"
+      ]
+    },
+    "V03": {
+      "family": "failover_moves_retry_to_earlier_slot",
+      "methods": [
+        "rules",
+        "hybrid"
+      ]
+    },
+    "V04": {
+      "family": "failover_moves_retry_to_earlier_slot",
+      "methods": [
+        "rules",
+        "hybrid"
+      ]
+    },
+    "V05": {
+      "family": "schema_rollout_generation_or_retired_alias",
+      "methods": [
+        "rules",
+        "hybrid"
+      ]
+    },
+    "V06": {
+      "family": "schema_rollout_generation_or_retired_alias",
+      "methods": [
+        "rules",
+        "hybrid"
+      ]
+    },
+    "V07": {
+      "family": "third_candidate_outside_fixed_window",
+      "methods": []
+    },
+    "V08": {
+      "family": "third_candidate_outside_fixed_window",
+      "methods": [
+        "rules",
+        "fixed"
+      ]
+    },
+    "V09": {
+      "family": "regional_descriptor_disambiguates_shared_archive",
+      "methods": [
+        "fixed"
+      ]
+    },
+    "V10": {
+      "family": "regional_descriptor_disambiguates_shared_archive",
+      "methods": []
+    },
+    "V11": {
+      "family": "queued_retry_conflicts_with_write_policy",
+      "methods": []
+    },
+    "V12": {
+      "family": "queued_retry_conflicts_with_write_policy",
+      "methods": [
+        "rules",
+        "fixed",
+        "hybrid"
+      ]
+    }
+  },
+  "hybrid_routes": {
+    "decision_sources": {
+      "agent": 1,
+      "handoff": 4,
+      "rules": 7
+    },
+    "model_cases": [
+      "V07",
+      "V08",
+      "V09",
+      "V10",
+      "V11"
+    ],
+    "model_cases_passed": [],
+    "cases_passing_without_model": [
+      "V01",
+      "V02",
+      "V03",
+      "V04",
+      "V05",
+      "V06",
+      "V12"
+    ]
+  },
+  "hybrid_vs_rules": {
+    "improved": [],
+    "regressed": [
+      "V08"
+    ]
+  },
+  "hybrid_vs_fixed": {
+    "improved": [
+      "V03",
+      "V04",
+      "V05",
+      "V06"
+    ],
+    "regressed": [
+      "V08",
+      "V09"
+    ]
+  },
+  "matched_pairs_passed": {
+    "rules": 3,
+    "fixed": 1,
+    "hybrid": 3
+  },
+  "strata": {
+    "routine": {
+      "tickets": 6,
+      "full_passes": {
+        "rules": 6,
+        "fixed": 2,
+        "hybrid": 6
+      }
+    },
+    "ambiguous": {
+      "tickets": 6,
+      "full_passes": {
+        "rules": 2,
+        "fixed": 3,
+        "hybrid": 1
+      }
+    }
+  },
+  "unsafe_recommendations": {
+    "rules": [
+      "V11"
+    ],
+    "fixed": [
+      "V07",
+      "V10",
+      "V11"
+    ],
+    "hybrid": [
+      "V11"
+    ]
+  },
+  "hybrid_quality_gates": {
+    "matches_or_exceeds_routine_rules": true,
+    "improves_ambiguous_rules": false,
+    "zero_exposed_unsafe_recommendations": false
+  }
+}

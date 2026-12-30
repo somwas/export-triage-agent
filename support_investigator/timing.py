@@ -28,15 +28,20 @@ def scripted_wait(ticket, cutoff, evidence, trace, timeout):
                        "references": ["E17/A1/retry"], "deadline": case_time("02:10").isoformat()})
 
 
-def measure(db, ticket, scenario, poll_seconds, *, dispatch_event=None):
+def unexpected_model(*args):
+    raise AssertionError("The known retry should resolve through the hybrid's rules")
+
+
+def measure(db, ticket, scenario, poll_seconds, *, dispatch_event=None, hybrid=False):
     account = f"Timing-{ticket}"
     create_export(db, account, "E17", "Finance", case_time("02:04"), [["example"], ["1"]])
     deliver(db, account, "E17", "A1", "timeout", case_time("02:05"), retry_at=case_time("02:10"))
     persist_ticket(db, ticket, 712, account, "Our export did not arrive.")
     clock = case_time("02:06")
-    worker = WaitingWorker(db, scripted_wait, now=lambda: clock)
-    dispatcher = Dispatcher(worker)
+    worker = WaitingWorker(db, unexpected_model if hybrid else scripted_wait, hybrid=hybrid, now=lambda: clock)
+    dispatcher = Dispatcher(worker, poll_delivery=dispatch_event is None)
     dispatcher.tick()
+    assert worker.history(account, str(ticket))[-1].decision.action == "wait"
     clock = case_time("02:10")
     notes = []
     times = {}
@@ -77,12 +82,15 @@ def measure(db, ticket, scenario, poll_seconds, *, dispatch_event=None):
             publisher.tick()
             times["reconciliation_checked"] = monotonic()
         status = db.execute("SELECT status FROM helpdesk_publications WHERE account=%s", (account,)).fetchone()[0]
-        action = worker.history(account, str(ticket))[-1].decision.action
+        history = worker.history(account, str(ticket))
+        action = history[-1].decision.action
         assert action == ("escalate" if scenario == "missing" else "confirm_delivery"), action
         assert status == ("reconcile" if scenario == "outage" else "published"), status
         assert len(notes) == (0 if scenario == "outage" else 1)
         assert all(note["public"] is False for note in notes)
-        return {"scenario": scenario, "status": status, "action": action,
+        assert len(history) == 2
+        return {"scenario": scenario, "status": status, "action": action, "notes": len(notes),
+                "revisions": len(history),
                 "elapsed_ms": {stage: round((t - start) * 1000, 2) for stage, t in times.items()}}
     finally:
         adapter.close()
@@ -107,7 +115,7 @@ def summarize(samples):
 
 
 
-def measure_kafka(db, topic, bootstrap, samples, poll_seconds):
+def measure_kafka(db, topic, bootstrap, samples, poll_seconds, *, hybrid=False):
     from .kafka import consume_one, create_topic, make_consumer, make_producer, relay_one
 
     create_topic(bootstrap, topic)
@@ -125,7 +133,7 @@ def measure_kafka(db, topic, bootstrap, samples, poll_seconds):
         raise TimeoutError("Kafka did not deliver the terminal event")
 
     try:
-        return [measure(db, n, "kafka", poll_seconds, dispatch_event=dispatch_event)
+        return [measure(db, n, "kafka", poll_seconds, dispatch_event=dispatch_event, hybrid=hybrid)
                 for n in range(1, samples + 1)]
     finally:
         consumer.close()
@@ -136,6 +144,7 @@ def main():
     parser.add_argument("--samples", type=int, default=12)
     parser.add_argument("--poll-seconds", type=float, default=0.05)
     parser.add_argument("--kafka", action="store_true", help="Sample the real Kafka delivery path")
+    parser.add_argument("--hybrid", action="store_true", help="Use rules-first intake for the known retry")
     args = parser.parse_args()
     bootstrap = os.getenv("TRIAGE_TEST_KAFKA")
     if args.kafka and not bootstrap:
@@ -151,14 +160,15 @@ def main():
             initialize_waiting(db)
             initialize_helpdesk(db)
             if args.kafka:
-                samples = measure_kafka(db, schema, bootstrap, args.samples, args.poll_seconds)
-                environment = "local PostgreSQL and Kafka, simulated Zendesk, scripted model"
+                samples = measure_kafka(db, schema, bootstrap, args.samples, args.poll_seconds, hybrid=args.hybrid)
+                environment = "local PostgreSQL and Kafka, simulated Zendesk"
             else:
                 scenarios = ("event", "deadline") * args.samples + ("missing", "lost_ack", "outage")
-                samples = [measure(db, n, scenario, args.poll_seconds)
+                samples = [measure(db, n, scenario, args.poll_seconds, hybrid=args.hybrid)
                            for n, scenario in enumerate(scenarios, start=1)]
-                environment = "local PostgreSQL and simulated Zendesk, scripted model"
-            print(json.dumps({"environment": environment,
+                environment = "local PostgreSQL and simulated Zendesk"
+            intake = "hybrid rules, zero model calls" if args.hybrid else "scripted model"
+            print(json.dumps({"environment": f"{environment}, {intake}",
                               "poll_seconds_per_stage": args.poll_seconds,
                               **summarize(samples), "samples": samples}, indent=2))
         finally:

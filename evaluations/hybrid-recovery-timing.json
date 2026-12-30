@@ -1,0 +1,94 @@
+{
+  "environment": "local PostgreSQL and simulated Zendesk, hybrid rules, zero model calls",
+  "poll_seconds_per_stage": 0.05,
+  "ack_latency_ms": {
+    "event": {
+      "n": 1,
+      "p50": 775.23,
+      "p95": 775.23
+    },
+    "deadline": {
+      "n": 1,
+      "p50": 303.06,
+      "p95": 303.06
+    },
+    "missing": {
+      "n": 1,
+      "p50": 383.33,
+      "p95": 383.33
+    }
+  },
+  "status_counts": {
+    "event/published": 1,
+    "deadline/published": 1,
+    "missing/published": 1,
+    "lost_ack/published": 1,
+    "outage/reconcile": 1
+  },
+  "samples": [
+    {
+      "scenario": "event",
+      "status": "published",
+      "action": "confirm_delivery",
+      "notes": 1,
+      "revisions": 2,
+      "elapsed_ms": {
+        "decision_committed": 255.26,
+        "put_started": 774.78,
+        "accepted": 775.23,
+        "ack": 775.23
+      }
+    },
+    {
+      "scenario": "deadline",
+      "status": "published",
+      "action": "confirm_delivery",
+      "notes": 1,
+      "revisions": 2,
+      "elapsed_ms": {
+        "decision_committed": 156.83,
+        "put_started": 303.01,
+        "accepted": 303.06,
+        "ack": 303.06
+      }
+    },
+    {
+      "scenario": "missing",
+      "status": "published",
+      "action": "escalate",
+      "notes": 1,
+      "revisions": 2,
+      "elapsed_ms": {
+        "decision_committed": 202.7,
+        "put_started": 383.31,
+        "accepted": 383.33,
+        "ack": 383.33
+      }
+    },
+    {
+      "scenario": "lost_ack",
+      "status": "published",
+      "action": "confirm_delivery",
+      "notes": 1,
+      "revisions": 2,
+      "elapsed_ms": {
+        "decision_committed": 256.67,
+        "put_started": 466.92,
+        "accepted": 466.93,
+        "reconciliation_checked": 569.65
+      }
+    },
+    {
+      "scenario": "outage",
+      "status": "reconcile",
+      "action": "confirm_delivery",
+      "notes": 0,
+      "revisions": 2,
+      "elapsed_ms": {
+        "decision_committed": 363.71,
+        "put_started": 448.66,
+        "reconciliation_checked": 467.79
+      }
+    }
+  ]
+}

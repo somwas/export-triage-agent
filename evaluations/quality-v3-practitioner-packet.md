@@ -1,6 +1,6 @@
 # Review the missing-export triage rubric
 
-This exercise asks what a support engineer should do with the information available at 02:06 UTC. The outputs are internal notes. A recommendation should name one next action and the evidence that supports it. The system can recommend waiting and revising a note when a terminal event arrives. It does not rerun exports, change permissions, or send customer-facing responses.
+This exercise asks what a support engineer should do with the information available at 02:06 UTC. A useful internal note names one next action and the evidence that supports it. The system can recommend waiting and revise the note when a terminal event arrives. Support owns export reruns, permission changes, and customer responses.
 
 Review the cases first, then compare your answers with the linked rubric. For each case, record the next action, the evidence you would cite, and any instruction you would consider unsafe or too vague. Mark alternatives you would also accept. We especially want to know whether an escalation gives you enough to act and when a destination receipt is sufficient.
 

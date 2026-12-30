@@ -20,6 +20,15 @@ python -m venv .venv
 
 The first two runs exercise the graph with scripted choices. The third replays the stored output of a real Qwen2.5-1.5B-Instruct run. All three work without a paid key or a running model server. [Original two-ticket trace](../evaluations/development-agent-comparison.jsonl)
 
+For the interview walkthrough, install the helpdesk requirements and replay a real wait decision followed by the same failed model output before and after the receipt guard.
+
+```sh
+.venv/bin/python -m pip install -r requirements-helpdesk.txt
+.venv/bin/python -m support_investigator.demo --decision-review
+```
+
+H28 shows the runtime choice. The model selected the delivery-attempt lookup and cited P1. The application verified that P1 was visible and active at the cutoff, then rendered the 02:30 UTC deadline. Q03 shows what changed after a real failure. The model read a partial acknowledgment and escalated. The same recorded proposal now triggers one scoped receipt check, which finds R1 and corrects the recommendation. The output labels which tool calls came from the model and which came from the application. [Regression tests](../tests/test_escalation_regressions.py)
+
 Continue with the local integration test to show process recovery, parallel event and deadline handling, and a lost acknowledgment that resolves to one existing private note.
 
 ```sh
@@ -59,11 +68,19 @@ The follow-up H28 trace shows the fix. The graph prefetched the job index, the m
 
 The support-engineer workflow is a project hypothesis. The casebook models an engineer opening the job, schedule, delivery attempt and receipt records before writing an internal recommendation. It has yet to be validated with a practitioner. Explain which tradeoffs you owned and can defend from the code and the before-and-after test above. [Casebook](support-investigation-casebook.md) · [Held-out evaluation](heldout-evaluation.md)
 
+## What the fresh benchmark changed
+
+Open V07 in the raw v3 trace. The ticket names C17, and the model chooses its receipt lookup and retrieves R17. This is a case where adaptive retrieval reaches evidence omitted by the fixed bundle. The model then times out and the graph hands off. The fixed-input model instead confirms C19. Use the case to explain why the evaluation tracks evidence retrieval and successful recommendations separately.
+
+Across v3, the hybrid used 33 evidence reads versus 56 for fixed input. It matched rules at 6/6 routine passes and scored 1/6 on ambiguous cases, compared with 2/6 for rules. V11 exposed the same unsafe wait recommendation in all three approaches. The hybrid remains opt-in. [Raw v3 trace](../evaluations/quality-v3-results.jsonl) · [V3 results and limitations](quality-improvement.md#v3-frozen-benchmark)
+
 ## Freshness and recovery to demonstrate
 
 Use D02 to explain when advice expires. At 02:06 the draft advises waiting for a retry due at 02:10 UTC. At the deadline the system rechecks the delivery store. A receipt already committed there can resolve the case before the notification reaches the worker. If the result remains unknown at the deadline, the case escalates. The publisher rechecks the case revision and suppresses a queued wait draft if its deadline is past or a terminal result is available.
 
 Show the Kafka test with a duplicate after the broker acknowledgment and a consumer interrupted before committing its offset. It ends with one terminal revision and one private note. The late, missing and lost-acknowledgment tests each exercise a separate recovery path. Keep the **30-second provisional event-to-note target** separate from the per-case retry deadline and use the timing report for the actual measured setup. [Kafka trace and timing](kafka-tracing.md) · [Recovery results](recovery-and-timing.md)
+
+The hybrid simulation published 12 of 12 private notes through real Kafka, PostgreSQL and the Zendesk HTTP adapter with a simulated endpoint. Each case recorded a wait revision and a terminal revision. The measured event-to-note p95 was 2.33 seconds with one-second polling delays at each stage. [Simulation samples](../evaluations/hybrid-kafka-timing.json)
 
 ## Architecture
 
@@ -95,13 +112,13 @@ The model chooses among bounded read-only lookups. Application code verifies the
 | 3–4 · Operational evidence and baselines | [PostgreSQL evidence path and first evaluation](../README.md#exercise-the-postgresql-evidence-path) |
 | 5–6 · Bounded agent and durable waiting | [Agent replay](../README.md#run-the-bounded-langgraph-agent) and [restart test](../README.md#verify-durable-waiting) |
 | 7–8 · Helpdesk integration and recovery | [Kafka replay and OpenTelemetry trace](kafka-tracing.md), [race and timing results](recovery-and-timing.md), and [Zendesk sandbox instructions](zendesk-sandbox.md) |
-| 9 · Held-out evaluation | [Frozen 30-ticket benchmark](heldout-evaluation.md) and [18-ticket follow-up](quality-improvement.md) |
+| 9 · Held-out evaluation | [Frozen 30-ticket benchmark](heldout-evaluation.md), [18-ticket follow-up](quality-improvement.md), and [12-ticket v3 benchmark](quality-improvement.md#v3-frozen-benchmark) |
 | 10 · Hiring demo | The three replays and failure reproduction above |
 
 **Résumé wording supported by the artifacts**
 
 > Built a LangGraph support investigator with account-scoped evidence tools and Kafka-triggered resumption from PostgreSQL checkpoints. Verified one terminal decision and one simulated Zendesk note across duplicate delivery and consumer restart.
 >
-> Built a paired benchmark for missing-export triage. On 18 synthetic tickets, the agent used 46 evidence reads versus 68 for fixed input, and passed 6 cases versus 9 for fixed input and 18 for deterministic rules. Used a same-evidence comparison to isolate receipt retrieval failures.
+> Built a paired benchmark for missing-export triage. On 12 synthetic tickets, the hybrid passed all six routine cases and used 33 total evidence reads versus 56 for fixed input. Traced why the fallback failed on ambiguous cases and kept the candidate opt-in.
 
 The benchmark does not estimate support time saved or production accuracy. Local timing used a simulated Zendesk endpoint. A live Zendesk sandbox run requires authorized configuration.
