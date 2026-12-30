@@ -147,12 +147,12 @@ def paired(case, key, model, port):
     return row
 
 
-def validate_rows(rows, expected):
+def validate_rows(rows, expected, *, methods=METHODS):
     ids = [row["id"] for row in rows]
     if len(ids) != len(set(ids)) or set(ids) != set(expected):
         raise ValueError("Result denominator differs from the frozen case set")
     for row in rows:
-        if any(method not in row for method in METHODS):
+        if any(method not in row for method in methods):
             raise ValueError("A method result is missing from a case")
 
 

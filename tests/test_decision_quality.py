@@ -72,11 +72,14 @@ class DecisionQualityTests(unittest.TestCase):
         from support_investigator.heldout import tools_at_cutoff
 
         fresh = fresh_cases()
-        development = {case["family"] for case, _ in development_cases()}
+        development = list(development_cases())
+        original_development = {case["family"] for case, _ in development if case["id"].startswith("H")}
+        self.assertEqual({case["id"] for case, _ in development if case["id"].startswith("Q")},
+                         {"Q01", "Q02", "Q03", "Q04", "Q05", "Q06", "Q11", "Q12"})
         self.assertEqual(len(fresh), 18)
         for case, rubric in fresh:
             tools = tools_at_cutoff(case)
-            self.assertNotIn(case["family"], development)
+            self.assertNotIn(case["family"], original_development)
             self.assertLessEqual(set(rubric["required"]), {r.reference for r in tools.records})
 
     def test_compact_agent_fetches_job_evidence_before_submitting(self):

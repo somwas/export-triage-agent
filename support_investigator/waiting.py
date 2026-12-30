@@ -58,6 +58,7 @@ class CaseState(TypedDict, total=False):
     wait: WaitTarget | None
     decision: dict
     trace: list[dict]
+    intake_source: str
 
 
 def decision_payload(decision):
@@ -75,12 +76,13 @@ def read_revision(row):
 class WaitingWorker:
     """Use one autocommit PostgreSQL connection per worker."""
 
-    def __init__(self, db, model, *, prefetch_jobs=False, now=lambda: datetime.now(timezone.utc)):
+    def __init__(self, db, model, *, prefetch_jobs=False, hybrid=False, now=lambda: datetime.now(timezone.utc)):
         if not db.autocommit:
             raise ValueError("WaitingWorker requires an autocommit connection")
         self.db = db
         self.model = model
         self.prefetch_jobs = prefetch_jobs
+        self.hybrid = hybrid
         self.now = now
         graph = StateGraph(CaseState)
         graph.add_node("await_delivery", self._await_delivery)
@@ -185,7 +187,7 @@ class WaitingWorker:
 
     def _draft(self, account, ticket, cutoff):
         run = investigate(ticket, DatabaseTools(self.db, account, cutoff), self.model,
-                          prefetch_jobs=self.prefetch_jobs)
+                          prefetch_jobs=self.prefetch_jobs, hybrid=self.hybrid)
         decision = run.decision
         wait = None
         if decision.action == "wait":
@@ -197,7 +199,7 @@ class WaitingWorker:
             else:
                 decision = Decision("escalate", "Ask support to identify which export is waiting for retry.",
                                     decision.references)
-        return {"decision": decision_payload(decision), "wait": wait,
+        return {"decision": decision_payload(decision), "wait": wait, "intake_source": run.decision_source,
                 "trace": [asdict(step) for step in run.trace]}
 
     def _read_outcome(self, account, wait, at):

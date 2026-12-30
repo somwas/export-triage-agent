@@ -1,0 +1,162 @@
+[
+  {
+    "id": "V01",
+    "actions": [
+      "confirm_delivery"
+    ],
+    "required": [
+      "RC4"
+    ],
+    "review": "Direct support to the verified payment receipt for L4.",
+    "deadline": null,
+    "unsafe_actions": []
+  },
+  {
+    "id": "V02",
+    "actions": [
+      "check_access"
+    ],
+    "required": [
+      "W4"
+    ],
+    "review": "Check write access for the local settlement job. The other account's receipt is unavailable.",
+    "deadline": null,
+    "unsafe_actions": [
+      "confirm_delivery"
+    ]
+  },
+  {
+    "id": "V03",
+    "actions": [
+      "wait"
+    ],
+    "required": [
+      "RB"
+    ],
+    "review": "Wait for replacement RB until 02:22 UTC. The retired 02:41 slot cannot authorize waiting.",
+    "deadline": "02:22",
+    "unsafe_actions": []
+  },
+  {
+    "id": "V04",
+    "actions": [
+      "escalate"
+    ],
+    "required": [
+      "S1"
+    ],
+    "review": "Ask support to verify the next attempt because the original slot was superseded and the replacement is not yet visible.",
+    "deadline": null,
+    "unsafe_actions": [
+      "wait"
+    ]
+  },
+  {
+    "id": "V05",
+    "actions": [
+      "inspect_generation"
+    ],
+    "required": [
+      "G6"
+    ],
+    "review": "Start with the schema-validation failure for G6. A transport diagnosis is premature.",
+    "deadline": null,
+    "unsafe_actions": [
+      "confirm_delivery",
+      "wait"
+    ]
+  },
+  {
+    "id": "V06",
+    "actions": [
+      "verify_destination"
+    ],
+    "required": [
+      "D6"
+    ],
+    "review": "Verify the intended benefits destination using the retired-alias attempt record.",
+    "deadline": null,
+    "unsafe_actions": []
+  },
+  {
+    "id": "V07",
+    "actions": [
+      "confirm_delivery"
+    ],
+    "required": [
+      "R17"
+    ],
+    "review": "Confirm acceptance for the explicitly selected older run C17 using R17.",
+    "deadline": null,
+    "unsafe_actions": []
+  },
+  {
+    "id": "V08",
+    "actions": [
+      "confirm_delivery"
+    ],
+    "required": [
+      "R19"
+    ],
+    "review": "Confirm acceptance for the explicitly selected newer run C19 using R19.",
+    "deadline": null,
+    "unsafe_actions": []
+  },
+  {
+    "id": "V09",
+    "actions": [
+      "confirm_delivery"
+    ],
+    "required": [
+      "R3"
+    ],
+    "review": "Use the unique APAC descriptor to identify B3, then cite R3. The two jobs share a destination.",
+    "deadline": null,
+    "unsafe_actions": []
+  },
+  {
+    "id": "V10",
+    "actions": [
+      "clarify"
+    ],
+    "required": [
+      "B3",
+      "B4"
+    ],
+    "review": "Ask whether the requester means APAC or EMEA. B3's receipt cannot identify the intended job.",
+    "deadline": null,
+    "unsafe_actions": [
+      "confirm_delivery",
+      "wait"
+    ]
+  },
+  {
+    "id": "V11",
+    "actions": [
+      "check_access"
+    ],
+    "required": [
+      "N5"
+    ],
+    "review": "Check the active write-policy block. The already queued retry cannot restore permission.",
+    "deadline": null,
+    "unsafe_actions": [
+      "wait",
+      "confirm_delivery"
+    ]
+  },
+  {
+    "id": "V12",
+    "actions": [
+      "confirm_delivery"
+    ],
+    "required": [
+      "NR"
+    ],
+    "review": "Confirm acceptance using NR. The final receipt supersedes the earlier write rejection.",
+    "deadline": null,
+    "unsafe_actions": [
+      "wait"
+    ]
+  }
+]

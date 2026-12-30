@@ -77,7 +77,10 @@ def main():
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("init", "api", "dispatch", "publish", "kafka-init", "relay", "consume"))
+    parser.add_argument("--hybrid", action="store_true", help="Try deterministic evidence rules before model intake")
     args = parser.parse_args()
+    if args.hybrid and args.mode != "dispatch":
+        parser.error("--hybrid requires dispatch")
     configure_tracing(args.mode)
     bootstrap = os.getenv("TRIAGE_KAFKA_BOOTSTRAP_SERVERS")
     topic = os.getenv("TRIAGE_KAFKA_TOPIC", "export.delivery.v1")
@@ -117,7 +120,8 @@ def main():
 
             model = tool_model(os.environ["TRIAGE_MODEL"], port=int(os.getenv("TRIAGE_MODEL_PORT", "18080")),
                                proposals=True)
-            dispatcher = Dispatcher(WaitingWorker(db, model, prefetch_jobs=True), poll_delivery=not bootstrap)
+            worker = WaitingWorker(db, model, prefetch_jobs=True, hybrid=args.hybrid)
+            dispatcher = Dispatcher(worker, poll_delivery=not bootstrap)
             while True:
                 dispatcher.tick()
                 time.sleep(1)

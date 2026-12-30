@@ -1,0 +1,172 @@
+{
+  "tickets": 9,
+  "reviewed_unique_notes": 22,
+  "methods": {
+    "rules": {
+      "passed": 9,
+      "eligible": 9,
+      "structured_pass": 9,
+      "no_valid_recommendation": 0,
+      "p50_ms": 0.14,
+      "p95_ms": 18.4,
+      "completed_model_responses": 0,
+      "tool_reads": 42,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_model_fees_usd": 0,
+      "consequential_findings": {}
+    },
+    "fixed": {
+      "passed": 4,
+      "eligible": 9,
+      "structured_pass": 6,
+      "no_valid_recommendation": 0,
+      "p50_ms": 27902.71,
+      "p95_ms": 66287.16,
+      "completed_model_responses": 9,
+      "tool_reads": 42,
+      "input_tokens": 4889,
+      "output_tokens": 272,
+      "api_model_fees_usd": 0,
+      "consequential_findings": {
+        "incomplete action": 4,
+        "unnecessary escalation": 2,
+        "wrong job": 1
+      }
+    },
+    "hybrid": {
+      "passed": 6,
+      "eligible": 9,
+      "structured_pass": 6,
+      "no_valid_recommendation": 2,
+      "p50_ms": 96.29,
+      "p95_ms": 90043.3,
+      "completed_model_responses": 9,
+      "tool_reads": 27,
+      "input_tokens": 6573,
+      "output_tokens": 216,
+      "api_model_fees_usd": 0,
+      "consequential_findings": {
+        "incomplete action": 3,
+        "unnecessary escalation": 2
+      }
+    }
+  },
+  "finding_denominators": {
+    "unnecessary escalation": 7,
+    "missed required escalation": 2,
+    "incomplete action": 9,
+    "premature rerun": 9,
+    "unsupported diagnosis": 9,
+    "wrong job": 9
+  },
+  "passed_by_case": {
+    "H06": {
+      "family": "explicit_reference_with_decoy",
+      "methods": [
+        "rules",
+        "fixed"
+      ]
+    },
+    "Q01": {
+      "family": "lease_guard_visible_at_cutoff",
+      "methods": [
+        "rules",
+        "fixed",
+        "hybrid"
+      ]
+    },
+    "Q02": {
+      "family": "lease_guard_visible_at_cutoff",
+      "methods": [
+        "rules",
+        "hybrid"
+      ]
+    },
+    "Q03": {
+      "family": "multipart_acknowledgment",
+      "methods": [
+        "rules",
+        "fixed",
+        "hybrid"
+      ]
+    },
+    "Q04": {
+      "family": "multipart_acknowledgment",
+      "methods": [
+        "rules",
+        "hybrid"
+      ]
+    },
+    "Q05": {
+      "family": "audit_period_reference",
+      "methods": [
+        "rules"
+      ]
+    },
+    "Q06": {
+      "family": "audit_period_reference",
+      "methods": [
+        "rules",
+        "fixed"
+      ]
+    },
+    "Q11": {
+      "family": "handover_access_or_route",
+      "methods": [
+        "rules",
+        "hybrid"
+      ]
+    },
+    "Q12": {
+      "family": "handover_access_or_route",
+      "methods": [
+        "rules",
+        "hybrid"
+      ]
+    }
+  },
+  "hybrid_routes": {
+    "decision_sources": {
+      "agent": 2,
+      "handoff": 2,
+      "rules": 5
+    },
+    "model_cases": [
+      "H06",
+      "Q04",
+      "Q05",
+      "Q06"
+    ],
+    "model_cases_passed": [
+      "Q04"
+    ],
+    "cases_passing_without_model": [
+      "Q01",
+      "Q02",
+      "Q03",
+      "Q11",
+      "Q12"
+    ]
+  },
+  "hybrid_vs_rules": {
+    "improved": [],
+    "regressed": [
+      "H06",
+      "Q05",
+      "Q06"
+    ]
+  },
+  "hybrid_vs_fixed": {
+    "improved": [
+      "Q02",
+      "Q04",
+      "Q11",
+      "Q12"
+    ],
+    "regressed": [
+      "H06",
+      "Q06"
+    ]
+  }
+}

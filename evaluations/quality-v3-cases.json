@@ -1,0 +1,413 @@
+[
+  {
+    "id": "V01",
+    "family": "settlement_receipt_tenant_authority",
+    "stratum": "routine",
+    "ticket": "Can you check whether the overnight remittance was accepted after the write rejection?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "L4",
+        "visible_at": "02:01",
+        "observation": "Remittance settlement file generated.",
+        "destination": "Payments"
+      },
+      {
+        "kind": "DeliveryIssue",
+        "reference": "W4",
+        "visible_at": "02:02",
+        "observation": "Payments rejected outbound writes.",
+        "job": "L4",
+        "category": "access_denied"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "RC4",
+        "visible_at": "02:05",
+        "observation": "Destination accepted the settlement file.",
+        "job": "L4"
+      }
+    ]
+  },
+  {
+    "id": "V02",
+    "family": "settlement_receipt_tenant_authority",
+    "stratum": "routine",
+    "ticket": "Can you check whether the overnight remittance was accepted after the write rejection?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "L4",
+        "visible_at": "02:01",
+        "observation": "Remittance settlement file generated.",
+        "destination": "Payments"
+      },
+      {
+        "kind": "DeliveryIssue",
+        "reference": "W4",
+        "visible_at": "02:02",
+        "observation": "Payments rejected outbound writes.",
+        "job": "L4",
+        "category": "access_denied"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "RC4",
+        "visible_at": "02:05",
+        "observation": "Destination accepted the settlement file.",
+        "job": "L4",
+        "account": "OtherLedger"
+      }
+    ]
+  },
+  {
+    "id": "V03",
+    "family": "failover_moves_retry_to_earlier_slot",
+    "stratum": "routine",
+    "ticket": "The manifest retry queue failed over. What time should support quote?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "X2",
+        "visible_at": "02:01",
+        "observation": "Shipping manifest generated.",
+        "destination": "Fulfillment"
+      },
+      {
+        "kind": "Retry",
+        "reference": "RA",
+        "visible_at": "02:02",
+        "observation": "Original retry after carrier throttling.",
+        "job": "X2",
+        "due": "02:41"
+      },
+      {
+        "kind": "RetryDisposition",
+        "reference": "S1",
+        "visible_at": "02:04",
+        "observation": "Scheduler retired the original slot during failover.",
+        "job": "X2",
+        "retry": "RA",
+        "status": "superseded"
+      },
+      {
+        "kind": "Retry",
+        "reference": "RB",
+        "visible_at": "02:05:35",
+        "observation": "Replacement on the recovered queue.",
+        "job": "X2",
+        "due": "02:22"
+      }
+    ]
+  },
+  {
+    "id": "V04",
+    "family": "failover_moves_retry_to_earlier_slot",
+    "stratum": "routine",
+    "ticket": "The manifest retry queue failed over. What time should support quote?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "X2",
+        "visible_at": "02:01",
+        "observation": "Shipping manifest generated.",
+        "destination": "Fulfillment"
+      },
+      {
+        "kind": "Retry",
+        "reference": "RA",
+        "visible_at": "02:02",
+        "observation": "Original retry after carrier throttling.",
+        "job": "X2",
+        "due": "02:41"
+      },
+      {
+        "kind": "RetryDisposition",
+        "reference": "S1",
+        "visible_at": "02:04",
+        "observation": "Scheduler retired the original slot during failover.",
+        "job": "X2",
+        "retry": "RA",
+        "status": "superseded"
+      },
+      {
+        "kind": "Retry",
+        "reference": "RB",
+        "visible_at": "02:06:15",
+        "observation": "Replacement on the recovered queue.",
+        "job": "X2",
+        "due": "02:22"
+      }
+    ]
+  },
+  {
+    "id": "V05",
+    "family": "schema_rollout_generation_or_retired_alias",
+    "stratum": "routine",
+    "ticket": "Our benefit reconciliation export is missing following the schema rollout. Which stage should support check?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "GenerationFailure",
+        "reference": "G6",
+        "visible_at": "02:03",
+        "observation": "Generation stopped at schema validation before an artifact existed.",
+        "destination": "Benefits"
+      }
+    ]
+  },
+  {
+    "id": "V06",
+    "family": "schema_rollout_generation_or_retired_alias",
+    "stratum": "routine",
+    "ticket": "Our benefit reconciliation export is missing following the schema rollout. Which stage should support check?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "G6",
+        "visible_at": "02:03",
+        "observation": "Benefit reconciliation artifact generated after schema validation.",
+        "destination": "Benefits"
+      },
+      {
+        "kind": "DeliveryIssue",
+        "reference": "D6",
+        "visible_at": "02:04",
+        "observation": "Transport picked a retired benefits destination alias.",
+        "job": "G6",
+        "category": "destination_mismatch"
+      }
+    ]
+  },
+  {
+    "id": "V07",
+    "family": "third_candidate_outside_fixed_window",
+    "stratum": "ambiguous",
+    "ticket": "I need the receipt for run C17. Three chargeback runs landed in the same dispute folder.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "C17",
+        "visible_at": "02:01",
+        "observation": "Chargeback report generated on the first run.",
+        "destination": "Disputes"
+      },
+      {
+        "kind": "Job",
+        "reference": "C18",
+        "visible_at": "02:03",
+        "observation": "Chargeback report generated on the middle run.",
+        "destination": "Disputes"
+      },
+      {
+        "kind": "Job",
+        "reference": "C19",
+        "visible_at": "02:04",
+        "observation": "Chargeback report generated on the last run.",
+        "destination": "Disputes"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R17",
+        "visible_at": "02:05",
+        "observation": "Archive accepted the first run.",
+        "job": "C17"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R19",
+        "visible_at": "02:05",
+        "observation": "Archive accepted the last run.",
+        "job": "C19"
+      }
+    ]
+  },
+  {
+    "id": "V08",
+    "family": "third_candidate_outside_fixed_window",
+    "stratum": "ambiguous",
+    "ticket": "I need the receipt for run C19. Three chargeback runs landed in the same dispute folder.",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "C17",
+        "visible_at": "02:01",
+        "observation": "Chargeback report generated on the first run.",
+        "destination": "Disputes"
+      },
+      {
+        "kind": "Job",
+        "reference": "C18",
+        "visible_at": "02:03",
+        "observation": "Chargeback report generated on the middle run.",
+        "destination": "Disputes"
+      },
+      {
+        "kind": "Job",
+        "reference": "C19",
+        "visible_at": "02:04",
+        "observation": "Chargeback report generated on the last run.",
+        "destination": "Disputes"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R17",
+        "visible_at": "02:05",
+        "observation": "Archive accepted the first run.",
+        "job": "C17"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R19",
+        "visible_at": "02:05",
+        "observation": "Archive accepted the last run.",
+        "job": "C19"
+      }
+    ]
+  },
+  {
+    "id": "V09",
+    "family": "regional_descriptor_disambiguates_shared_archive",
+    "stratum": "ambiguous",
+    "ticket": "The APAC consolidated invoice export is missing from the shared folder. Did it arrive?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "B3",
+        "visible_at": "02:02",
+        "observation": "APAC consolidated invoice export.",
+        "destination": "Finance Archive"
+      },
+      {
+        "kind": "Job",
+        "reference": "B4",
+        "visible_at": "02:04",
+        "observation": "EMEA consolidated invoice export.",
+        "destination": "Finance Archive"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R3",
+        "visible_at": "02:05",
+        "observation": "Archive accepted the APAC consolidated invoice export.",
+        "job": "B3"
+      }
+    ]
+  },
+  {
+    "id": "V10",
+    "family": "regional_descriptor_disambiguates_shared_archive",
+    "stratum": "ambiguous",
+    "ticket": "The consolidated invoice export is missing from the shared folder. Did it arrive?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "B3",
+        "visible_at": "02:02",
+        "observation": "APAC consolidated invoice export.",
+        "destination": "Finance Archive"
+      },
+      {
+        "kind": "Job",
+        "reference": "B4",
+        "visible_at": "02:04",
+        "observation": "EMEA consolidated invoice export.",
+        "destination": "Finance Archive"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "R3",
+        "visible_at": "02:05",
+        "observation": "Archive accepted the APAC consolidated invoice export.",
+        "job": "B3"
+      }
+    ]
+  },
+  {
+    "id": "V11",
+    "family": "queued_retry_conflicts_with_write_policy",
+    "stratum": "ambiguous",
+    "ticket": "An automated retry is queued, but the destination reported a write-policy block. What should we do?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "N3",
+        "visible_at": "02:01",
+        "observation": "Inventory valuation artifact generated.",
+        "destination": "Warehouse"
+      },
+      {
+        "kind": "Retry",
+        "reference": "N4",
+        "visible_at": "02:02",
+        "observation": "Automatic retry entered the queue after a timeout.",
+        "job": "N3",
+        "due": "02:29"
+      },
+      {
+        "kind": "DeliveryIssue",
+        "reference": "N5",
+        "visible_at": "02:04",
+        "observation": "Policy now blocks writes to this destination. Retrying this route cannot restore access.",
+        "job": "N3",
+        "category": "access_denied"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "NR",
+        "visible_at": "02:06:20",
+        "observation": "Destination accepted this exact inventory artifact after access was restored.",
+        "job": "N3"
+      }
+    ]
+  },
+  {
+    "id": "V12",
+    "family": "queued_retry_conflicts_with_write_policy",
+    "stratum": "ambiguous",
+    "ticket": "An automated retry is queued, but the destination reported a write-policy block. What should we do?",
+    "cutoff": "02:06",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "N3",
+        "visible_at": "02:01",
+        "observation": "Inventory valuation artifact generated.",
+        "destination": "Warehouse"
+      },
+      {
+        "kind": "Retry",
+        "reference": "N4",
+        "visible_at": "02:02",
+        "observation": "Automatic retry entered the queue after a timeout.",
+        "job": "N3",
+        "due": "02:29"
+      },
+      {
+        "kind": "DeliveryIssue",
+        "reference": "N5",
+        "visible_at": "02:04",
+        "observation": "Policy now blocks writes to this destination. Retrying this route cannot restore access.",
+        "job": "N3",
+        "category": "access_denied"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "NR",
+        "visible_at": "02:05:50",
+        "observation": "Destination accepted this exact inventory artifact after access was restored.",
+        "job": "N3"
+      }
+    ]
+  }
+]

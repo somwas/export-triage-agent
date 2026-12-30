@@ -20,13 +20,16 @@ class Decision:
     deadline: datetime | None = None
 
 
+def explicit_job(ticket: str, jobs: list[Job]) -> Job | None:
+    named = [job for job in jobs if re.search(rf"\b{re.escape(job.reference)}\b", ticket, re.IGNORECASE)]
+    return named[0] if len(named) == 1 else None
+
+
 def decide(evidence: tuple[Record, ...], cutoff: datetime, *, ticket: str = "") -> Decision:
     """Evaluate one account's time-filtered evidence without access to case labels."""
     jobs = [record for record in evidence if isinstance(record, Job)]
-    if len(jobs) > 1 and ticket:
-        named = [job for job in jobs if re.search(rf"\b{re.escape(job.reference)}\b", ticket, re.IGNORECASE)]
-        if len(named) == 1:
-            jobs = named
+    if len(jobs) > 1 and ticket and (named := explicit_job(ticket, jobs)):
+        jobs = [named]
     if len(jobs) > 1:
         choices = ", ".join(f"{job.destination} ({job.reference})" for job in jobs)
         return Decision("clarify", f"Ask which export was expected: {choices}.",

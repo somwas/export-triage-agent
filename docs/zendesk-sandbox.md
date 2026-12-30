@@ -28,6 +28,8 @@ Run each mode in its own process.
 .venv/bin/python -m support_investigator.service publish
 ```
 
+Use `dispatch --hybrid` to try rules-first investigation in the sandbox. The dispatcher still needs a configured model because unresolved cases use LangGraph's model-driven lookups. [Development trial](quality-improvement.md#hybrid-development-trial)
+
 ## Send one sandbox ticket
 
 1. Route an HTTPS endpoint you control to the API's local port 8000. In Zendesk, configure a signed POST webhook to `/webhooks/zendesk` and a trigger for new missing-export tickets. Scope the trigger to the mapped sandbox organization. Use ticket creation as the trigger condition so the integration's own private notes do not cause intake.

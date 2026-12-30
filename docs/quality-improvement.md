@@ -44,3 +44,44 @@ The agent used 22 fewer evidence reads than fixed input. It passed one ticket th
 - **Agent-only win over the fixed call, Q09.** The agent cited the generation failure cleanly. The fixed and same-evidence calls chose the same action but cited a destination label as if it were an evidence ID. All approaches had the decisive record, and the rules also passed.
 
 For these cases, the evidence supports using deterministic rules for the known typed outcomes and keeping the agent as an evaluated alternative. The follow-up set is small, synthetic and authored within the project. It does not establish production accuracy or a causal improvement over the original 30-ticket run. Cancellation is covered with replay records and PostgreSQL insertion tests. The controlled export service has no operator cancellation event source. [Original evaluation](heldout-evaluation.md) · [Protocol and reproduction](../evaluations/quality-v2-protocol.md)
+
+## Development regressions from v2
+
+The tests replay the model's recorded delivery-attempt lookup and escalation for Q03, Q02, and Q11. For a compact escalation on a single ordinary export job, the graph checks the receipt and, if still needed, the delivery attempts. These checks share the investigation's read, evidence, and time limits. The tests assert the action, material citations, and the next step for the support engineer.
+
+| Case | Expected behavior |
+|---|---|
+| Q03 | Check for the authoritative manifest receipt before escalating. Cite R1 and confirm delivery. |
+| Q04 | A receipt search with no result leaves the part acknowledgment unresolved. Escalate with the relevant attempt evidence. |
+| Q02 | Cite the cancellation and ask support to verify the next attempt. |
+| Q11 | Apply the access-denial rule and cite the recorded rejection. Ask support to check destination access. |
+
+Q01–Q06 and Q11–Q12 are development cases for future evaluations because the paired variants share the same causal families. The saved v2 scores reflect the original policy. Its replay command still uses that policy by default, while `--development --case Q03 --case Q02 --case Q11` exercises the current one. [Regression tests](../tests/test_escalation_regressions.py)
+
+## Hybrid development trial
+
+The opt-in hybrid begins with the scoped job index. A single generation failure can go straight to the generation rule. For one ordinary job, the graph checks the receipt first and reads delivery attempts only if needed. Acceptance, a clear retry state, and a typed delivery issue can resolve the case directly. Multiple candidate jobs, incomplete evidence, and conflicting retry and delivery evidence go to the model with the reads already gathered. All reads share the four-read, 4 KiB, and 90-second investigation budgets. The trace identifies whether the application or the model selected each lookup.
+
+A model proposal that targets a job in a multi-job case must cite evidence for the job explicitly identified in the ticket. An ambiguous or unsupported proposal hands off. The PostgreSQL integration test exercises a rule-backed wait and verifies that a terminal delivery resumes the same checkpoint without a model call. The dispatcher exposes the hybrid through `dispatch --hybrid`. [Hybrid unit tests](../tests/test_hybrid.py) · [Checkpoint integration test](../tests/test_waiting.py)
+
+The trial compares rules and a fixed-input call against the hybrid on nine reused development tickets. The cases include a late cancellation, a partial delivery acknowledgment, typed delivery issues, and tickets with more than one matching job. Run llama.cpp with the model and settings in the v2 protocol. The review packet hides the method label for each note. Use the reviewed tags to reproduce the full scores.
+
+```sh
+python -m support_investigator.hybrid_benchmark > hybrid-dev.jsonl
+python -m support_investigator.hybrid_benchmark --results hybrid-dev.jsonl > hybrid-review-packet.json
+python -m support_investigator.hybrid_benchmark --results hybrid-dev.jsonl --review evaluations/hybrid-dev-review.json
+```
+
+### Development results
+
+The project author reviewed 22 unique notes with method labels hidden. A full pass requires the correct action, material citations, any applicable deadline, and a usable note. All nine cases count in the denominator, including model timeouts. Latencies are local fixture wall times with two workers. The p95 is the slowest observation in this nine-case run. [Raw traces](../evaluations/hybrid-dev-results.jsonl) · [Note review](../evaluations/hybrid-dev-review.json) · [Machine-readable scores](../evaluations/hybrid-dev-summary.json)
+
+| Approach | Full passes | Evidence reads | Completed model calls | p50 | p95 |
+|---|---:|---:|---:|---:|---:|
+| Deterministic rules | 9/9 | 42 | 0 | 0.14 ms | 18.40 ms |
+| Fixed-input single call | 4/9 | 42 | 9 | 27.90 s | 66.29 s |
+| Hybrid | 6/9 | 27 | 9 | 96.29 ms | 90.04 s |
+
+The hybrid passed all five cases it resolved through rules. It passed one of the four cases routed to the model. H06 timed out after reading attempts for both jobs without reading the receipt for the explicitly named job. Q05 timed out after fetching a receipt for one of two plausible jobs, so the graph handed off. In Q06 the model unnecessarily asked the requester to identify a job that the ticket named. These failures account for all three regressions against rules. The hybrid beat fixed input on Q02, Q04, Q11 and Q12 and lost to it on H06 and Q06.
+
+The trial establishes that routine decisions can bypass the model and that the fallback stays bounded. It provides no measured quality gain over rules on these development cases. Keep the hybrid opt-in while testing whether the model helps on unseen cases with conflicting or incomplete evidence.

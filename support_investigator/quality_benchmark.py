@@ -19,6 +19,9 @@ from .replay import Job
 from .single_call import evidence_json
 
 DEV_CASES = frozenset({"H06", "H19", "H20", "H28"})
+V2_DEVELOPMENT_FAMILIES = frozenset({
+    "lease_guard_visible_at_cutoff", "multipart_acknowledgment", "handover_access_or_route", "audit_period_reference",
+})
 MODELS_ERRORS = (URLError, OSError, ValueError, KeyError, TypeError, IndexError)
 
 
@@ -31,9 +34,13 @@ def development_cases():
                        if record["reference"] == "A2" else record for record in case["records"]]
             case = dict(case, records=records)
         yield case, rubric
+    for case, rubric in fresh_cases():
+        if case["family"] in V2_DEVELOPMENT_FAMILIES:
+            yield case, rubric
 
 
 def fresh_cases(path=ROOT):
+    """Load the original v2 benchmark, including cases since promoted to development."""
     cases = json.loads((path / "quality-v2-cases.json").read_text())
     rubrics = json.loads((path / "quality-v2-rubric.json").read_text())
     historical = DEVELOPMENT_FAMILIES.union(case["family"] for case, _ in load_cases())
@@ -95,9 +102,7 @@ def scored(decision, rubric, records, *, contract_pass, **meta):
     return row
 
 
-def paired(case, rubric, model, port):
-    tools = tools_at_cutoff(case)
-    ticket = case["ticket"]
+def baseline_results(ticket, tools, rubric, model, port):
     start = monotonic()
     fixed = materialize(tools)
     fixed_reads = 2 + 2 * min(sum(isinstance(r, Job) for r in fixed), 2)
@@ -108,11 +113,22 @@ def paired(case, rubric, model, port):
     rules = decide(fixed, tools.cutoff, ticket=ticket)
     rules_ms = round(gathering_ms + (monotonic() - start) * 1000, 2)
     fixed_decision, fixed_meta = single(model, ticket, fixed, tools.cutoff, port)
+    return {
+        "rules": scored(rules, rubric, fixed, contract_pass=True, elapsed_ms=rules_ms,
+                        tool_calls=fixed_reads, **usage([])),
+        "fixed": scored(fixed_decision, rubric, fixed, tool_calls=fixed_reads,
+                        elapsed_ms=round(gathering_ms + fixed_meta["model_ms"], 2), **fixed_meta),
+    }
 
+
+def paired(case, rubric, model, port, *, verify_escalation=False):
+    tools = tools_at_cutoff(case)
+    ticket = case["ticket"]
+    baselines = baseline_results(ticket, tools, rubric, model, port)
     replies = []
     start = monotonic()
     run = investigate(ticket, tools, tool_model(model, port=port, proposals=True, record_response=replies.append),
-                      prefetch_jobs=True)
+                      prefetch_jobs=True, verify_escalation=verify_escalation)
     agent_ms = round((monotonic() - start) * 1000, 2)
     try:
         contract_from_reply(replies[-1])
@@ -122,10 +138,7 @@ def paired(case, rubric, model, port):
     diagnostic, diagnostic_meta = single(model, ticket, run.evidence, tools.cutoff, port)
     return {
         "id": case["id"], "family": case["family"], "model": model,
-        "rules": scored(rules, rubric, fixed, contract_pass=True, elapsed_ms=rules_ms,
-                        tool_calls=fixed_reads, **usage([])),
-        "fixed": scored(fixed_decision, rubric, fixed, tool_calls=fixed_reads,
-                        elapsed_ms=round(gathering_ms + fixed_meta["model_ms"], 2), **fixed_meta),
+        **baselines,
         "agent": scored(run.decision, rubric, run.evidence, contract_pass=agent_contract,
                         elapsed_ms=agent_ms, tool_calls=len(run.trace), stop_reason=run.stop_reason,
                         trace=[{"name": step.call.name, "job": step.call.job, "references": step.references}
@@ -201,7 +214,10 @@ def main():
         print(json.dumps(report(rows, keys, json.loads(args.review.read_text())), indent=2))
         return
     with ThreadPoolExecutor(max_workers=args.workers) as executor:
-        pending = [executor.submit(paired, case, key, args.model, args.port) for case, key in selected]
+        pending = [
+            executor.submit(paired, case, key, args.model, args.port, verify_escalation=args.development)
+            for case, key in selected
+        ]
         for ready in as_completed(pending):
             print(json.dumps(ready.result(), default=str), flush=True)
 

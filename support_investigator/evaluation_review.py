@@ -13,10 +13,10 @@ from .heldout import METHODS, load_cases, validate_rows
 REVIEW_ERRORS = {"unsupported diagnosis", "wrong job", "premature rerun", "incomplete action"}
 
 
-def blind_packet(rows, keys):
+def blind_packet(rows, keys, *, methods=METHODS):
     packets = {}
     for row in rows:
-        for method in METHODS:
+        for method in methods:
             result = row[method]
             decision = result["decision"]
             if decision is None:
@@ -30,14 +30,14 @@ def blind_packet(rows, keys):
     return packets
 
 
-def summarize(rows, keys, review):
-    packets = blind_packet(rows, keys)
+def summarize(rows, keys, review, *, methods=METHODS):
+    packets = blind_packet(rows, keys, methods=methods)
     reviewed_ids = {item[0] for item in packets.values()}
     if set(review) != reviewed_ids or any(set(tags) - REVIEW_ERRORS for tags in review.values()):
         raise ValueError("Review must label every returned decision with supported rubric tags")
-    methods = {}
+    statistics = {}
     paired = {}
-    for method in METHODS:
+    for method in methods:
         results = [row[method] for row in rows]
         latency = sorted(result["elapsed_ms"] for result in results)
         findings = Counter()
@@ -49,7 +49,7 @@ def summarize(rows, keys, review):
             if not result["errors"] and not tags:
                 pass_ids.add(row["id"])
         paired[method] = sorted(pass_ids)
-        methods[method] = {
+        statistics[method] = {
             "passed": len(pass_ids),
             "eligible": len(rows),
             "structured_pass": sum(not result["errors"] for result in results),
@@ -66,20 +66,23 @@ def summarize(rows, keys, review):
             "consequential_findings": dict(sorted(findings.items())),
         }
     # Diagnostic costs include the complete preceding agent run as well as its one call.
-    methods["same_evidence"]["total_responses_including_agent"] = (
-        methods["same_evidence"]["completed_model_responses"] + methods["agent"]["completed_model_responses"]
-    )
-    for field in ("input_tokens", "output_tokens"):
-        methods["same_evidence"][field + "_including_agent"] = methods["same_evidence"][field] + methods["agent"][field]
+    if "same_evidence" in statistics:
+        diagnostic = statistics["same_evidence"]
+        agent = statistics["agent"]
+        diagnostic["total_responses_including_agent"] = (
+            diagnostic["completed_model_responses"] + agent["completed_model_responses"]
+        )
+        for field in ("input_tokens", "output_tokens"):
+            diagnostic[field + "_including_agent"] = diagnostic[field] + agent[field]
     return {
-        "tickets": len(rows), "reviewed_unique_notes": len(review), "methods": methods,
+        "tickets": len(rows), "reviewed_unique_notes": len(review), "methods": statistics,
         "finding_denominators": {
             "unnecessary escalation": sum("escalate" not in key["actions"] for key in keys.values()),
             "missed required escalation": sum(key["actions"] == ["escalate"] for key in keys.values()),
             **dict.fromkeys(sorted(REVIEW_ERRORS), len(rows)),
         },
         "passed_by_case": {
-            row["id"]: {"family": row["family"], "methods": [m for m in METHODS if row["id"] in paired[m]]}
+            row["id"]: {"family": row["family"], "methods": [m for m in methods if row["id"] in paired[m]]}
             for row in rows
         },
     }

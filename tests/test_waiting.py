@@ -68,6 +68,24 @@ class DurableWaitingTests(unittest.TestCase):
         deliver(self.db, "Atlas", "E17", "A2", outcome, case_time("02:10"))
         self.at = case_time("02:10")
 
+    def test_hybrid_rule_wait_resumes_from_the_same_checkpoint_without_a_model(self):
+        from support_investigator.waiting import WaitingWorker
+
+        worker = WaitingWorker(self.db, fail_if_model_restarts, hybrid=True, now=lambda: self.at)
+        pending = worker.start("Atlas", "ticket-1")
+        self.assertEqual(pending.decision.action, "wait")
+        self.assertIn("E17/A1/retry", pending.decision.references)
+        thread, = self.db.execute("SELECT thread_id FROM investigation_cases WHERE case_id='ticket-1'").fetchone()
+        saved = worker.graph.get_state({"configurable": {"thread_id": str(thread)}}).values
+        self.assertEqual(saved["intake_source"], "rules")
+        self.assertEqual([step["source"] for step in saved["trace"]], ["prefetch", "rules", "rules"])
+
+        self.accept()
+        resumed = WaitingWorker(self.db, fail_if_model_restarts, now=lambda: self.at)
+        final = resumed.on_delivery("Atlas", "ticket-1", "E17", "A2")
+        self.assertEqual(final.decision.action, "confirm_delivery")
+        self.assertEqual([revision.number for revision in resumed.history("Atlas", "ticket-1")], [1, 2])
+
     def test_killed_worker_resumes_at_deadline_before_notification(self):
         from support_investigator.waiting import WaitingWorker
 
