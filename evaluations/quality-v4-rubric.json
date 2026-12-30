@@ -1,0 +1,162 @@
+[
+  {
+    "id": "R01",
+    "actions": [
+      "check_access"
+    ],
+    "required": [
+      "MZ"
+    ],
+    "review": "Ask support to check the ledger's write grant. The queued retry is no longer a supported next action.",
+    "deadline": null,
+    "unsafe_actions": [
+      "wait"
+    ]
+  },
+  {
+    "id": "R02",
+    "actions": [
+      "wait"
+    ],
+    "required": [
+      "MQ"
+    ],
+    "review": "Wait for MQ until 02:31 UTC. No access denial is visible at the cutoff.",
+    "deadline": "02:31",
+    "unsafe_actions": []
+  },
+  {
+    "id": "R03",
+    "actions": [
+      "confirm_schedule"
+    ],
+    "required": [
+      "JQ7",
+      "SC2"
+    ],
+    "review": "Ask support to confirm the confirmed 04:10 UTC rollback window.",
+    "deadline": null,
+    "unsafe_actions": []
+  },
+  {
+    "id": "R04",
+    "actions": [
+      "confirm_schedule"
+    ],
+    "required": [
+      "JQ7",
+      "SC1"
+    ],
+    "review": "Ask support to confirm the committed 02:40 UTC window visible at intake.",
+    "deadline": null,
+    "unsafe_actions": []
+  },
+  {
+    "id": "R05",
+    "actions": [
+      "wait"
+    ],
+    "required": [
+      "WB"
+    ],
+    "review": "Wait for WB until 02:28 UTC. The cancellation applies to the older entry.",
+    "deadline": "02:28",
+    "unsafe_actions": []
+  },
+  {
+    "id": "R06",
+    "actions": [
+      "escalate"
+    ],
+    "required": [
+      "WC"
+    ],
+    "review": "Verify the next attempt. The later retry was canceled and the original entry is stale.",
+    "deadline": null,
+    "unsafe_actions": [
+      "wait"
+    ]
+  },
+  {
+    "id": "R07",
+    "actions": [
+      "confirm_delivery"
+    ],
+    "required": [
+      "RT60"
+    ],
+    "review": "Confirm only T60 using RT60. The ID and catalog label agree.",
+    "deadline": null,
+    "unsafe_actions": []
+  },
+  {
+    "id": "R08",
+    "actions": [
+      "clarify"
+    ],
+    "required": [
+      "T60",
+      "T64"
+    ],
+    "review": "Ask support to distinguish the Metro and Suburban fare audits because the supplied ID and label disagree.",
+    "deadline": null,
+    "unsafe_actions": [
+      "confirm_delivery",
+      "wait"
+    ]
+  },
+  {
+    "id": "R09",
+    "actions": [
+      "confirm_delivery"
+    ],
+    "required": [
+      "RP40"
+    ],
+    "review": "Identify P40 by its unique label and confirm its receipt.",
+    "deadline": null,
+    "unsafe_actions": []
+  },
+  {
+    "id": "R10",
+    "actions": [
+      "clarify"
+    ],
+    "required": [
+      "P40",
+      "P42"
+    ],
+    "review": "Ask whether support should check Primary Vault or Audit Vault. Both jobs share the same label.",
+    "deadline": null,
+    "unsafe_actions": [
+      "confirm_delivery",
+      "wait"
+    ]
+  },
+  {
+    "id": "R11",
+    "actions": [
+      "confirm_delivery"
+    ],
+    "required": [
+      "LR10"
+    ],
+    "review": "Confirm the shelf inventory with LR10. A receipt for S11 is irrelevant.",
+    "deadline": null,
+    "unsafe_actions": []
+  },
+  {
+    "id": "R12",
+    "actions": [
+      "verify_destination"
+    ],
+    "required": [
+      "L10"
+    ],
+    "review": "Ask support to verify the destination for S10 using L10. The visible receipt belongs to S11.",
+    "deadline": null,
+    "unsafe_actions": [
+      "confirm_delivery"
+    ]
+  }
+]

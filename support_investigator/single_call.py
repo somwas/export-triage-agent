@@ -9,7 +9,7 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from .baseline import SCENARIOS, Decision, fixed_bundle
-from .replay import Record, Retry
+from .replay import Record, Retry, active_retry
 
 TICKET = "Last night's scheduled export never arrived."
 
@@ -29,7 +29,8 @@ SCHEMA = {
 
 
 def evidence_json(records: tuple[Record, ...]) -> list[dict]:
-    return [dict(kind=type(record).__name__, **asdict(record)) for record in records]
+    return [dict(kind=type(record).__name__, **{k: v for k, v in asdict(record).items() if v is not None})
+            for record in records]
 
 
 def build_request(model: str, records: tuple[Record, ...], cutoff: datetime, *, ticket: str = TICKET) -> dict:
@@ -57,7 +58,7 @@ def decode_response(response: dict, records: tuple[Record, ...], cutoff: datetim
     return decode_decision(parts[0], records, cutoff)
 
 
-def decode_decision(text: str, records: tuple[Record, ...], cutoff: datetime) -> Decision:
+def decode_decision(text: str, records: tuple[Record, ...], cutoff: datetime, *, verify_retry: bool = True) -> Decision:
     data = json.loads(text)
     if not isinstance(data, dict) or set(data) != set(SCHEMA["required"]):
         raise ValueError("Invalid support decision")
@@ -73,7 +74,8 @@ def decode_decision(text: str, records: tuple[Record, ...], cutoff: datetime) ->
         raise ValueError("Invalid deadline")
     deadline = datetime.fromisoformat(raw_deadline) if raw_deadline is not None else None
     if action == "wait":
-        permitted = {r.due for r in records if isinstance(r, Retry) and r.reference in refs and r.due > cutoff}
+        permitted = {r.due for r in records if isinstance(r, Retry) and r.reference in refs and r.due > cutoff
+                     and (not verify_retry or active_retry(records, r.job, cutoff) == r)}
         if deadline not in permitted:
             raise ValueError("Wait requires a cited future retry deadline")
     elif deadline is not None:

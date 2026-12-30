@@ -13,7 +13,7 @@ from psycopg.types.json import Jsonb
 
 from .agent import investigate
 from .baseline import Decision
-from .replay import Retry
+from .replay import Retry, access_block
 from .storage import DatabaseTools
 from .telemetry import record, span, trace_headers
 
@@ -76,13 +76,15 @@ def read_revision(row):
 class WaitingWorker:
     """Use one autocommit PostgreSQL connection per worker."""
 
-    def __init__(self, db, model, *, prefetch_jobs=False, hybrid=False, now=lambda: datetime.now(timezone.utc)):
+    def __init__(self, db, model, *, prefetch_jobs=False, hybrid=False, rules_only=False,
+                 now=lambda: datetime.now(timezone.utc)):
         if not db.autocommit:
             raise ValueError("WaitingWorker requires an autocommit connection")
         self.db = db
         self.model = model
         self.prefetch_jobs = prefetch_jobs
         self.hybrid = hybrid
+        self.rules_only = rules_only
         self.now = now
         graph = StateGraph(CaseState)
         graph.add_node("await_delivery", self._await_delivery)
@@ -187,7 +189,7 @@ class WaitingWorker:
 
     def _draft(self, account, ticket, cutoff):
         run = investigate(ticket, DatabaseTools(self.db, account, cutoff), self.model,
-                          prefetch_jobs=self.prefetch_jobs, hybrid=self.hybrid)
+                          prefetch_jobs=self.prefetch_jobs, hybrid=self.hybrid, rules_only=self.rules_only)
         decision = run.decision
         wait = None
         if decision.action == "wait":
@@ -216,6 +218,9 @@ class WaitingWorker:
                     "references": [receipts[0].reference]}
 
         attempts = tools.get_delivery_attempts(job)
+        block = access_block(attempts, job, datetime.fromisoformat(wait["since"]), at)
+        if block:
+            return {"status": "rejected", "references": [block.reference]}
         terminal = self._terminal_attempt(account, wait, at)
         if terminal and terminal[1] == "rejected":
             ref = f"{job}/{terminal[0]}"

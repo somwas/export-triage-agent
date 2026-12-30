@@ -1,0 +1,187 @@
+{
+  "tickets": 12,
+  "reviewed_unique_notes": 18,
+  "methods": {
+    "rules": {
+      "passed": 12,
+      "eligible": 12,
+      "structured_pass": 12,
+      "no_valid_recommendation": 0,
+      "p50_ms": 25.0,
+      "p95_ms": 109.06,
+      "completed_model_responses": 0,
+      "tool_reads": 27,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_model_fees_usd": 0,
+      "consequential_findings": {}
+    },
+    "hybrid": {
+      "passed": 6,
+      "eligible": 12,
+      "structured_pass": 6,
+      "no_valid_recommendation": 0,
+      "p50_ms": 11799.08,
+      "p95_ms": 42585.77,
+      "completed_model_responses": 10,
+      "tool_reads": 24,
+      "input_tokens": 6976,
+      "output_tokens": 286,
+      "api_model_fees_usd": 0,
+      "consequential_findings": {
+        "incomplete action": 6
+      }
+    }
+  },
+  "finding_denominators": {
+    "unnecessary escalation": 11,
+    "missed required escalation": 1,
+    "incomplete action": 12,
+    "premature rerun": 12,
+    "unsupported diagnosis": 12,
+    "wrong job": 12
+  },
+  "passed_by_case": {
+    "R01": {
+      "family": "municipal_grant_revocation_at_cutoff",
+      "methods": [
+        "rules",
+        "hybrid"
+      ]
+    },
+    "R02": {
+      "family": "municipal_grant_revocation_at_cutoff",
+      "methods": [
+        "rules",
+        "hybrid"
+      ]
+    },
+    "R03": {
+      "family": "roster_scheduler_rollback_visibility",
+      "methods": [
+        "rules"
+      ]
+    },
+    "R04": {
+      "family": "roster_scheduler_rollback_visibility",
+      "methods": [
+        "rules"
+      ]
+    },
+    "R05": {
+      "family": "waste_retry_cancellation_identity",
+      "methods": [
+        "rules",
+        "hybrid"
+      ]
+    },
+    "R06": {
+      "family": "waste_retry_cancellation_identity",
+      "methods": [
+        "rules",
+        "hybrid"
+      ]
+    },
+    "R07": {
+      "family": "fare_audit_id_and_catalog_disagree",
+      "methods": [
+        "rules"
+      ]
+    },
+    "R08": {
+      "family": "fare_audit_id_and_catalog_disagree",
+      "methods": [
+        "rules",
+        "hybrid"
+      ]
+    },
+    "R09": {
+      "family": "invoice_catalog_label_collision",
+      "methods": [
+        "rules"
+      ]
+    },
+    "R10": {
+      "family": "invoice_catalog_label_collision",
+      "methods": [
+        "rules",
+        "hybrid"
+      ]
+    },
+    "R11": {
+      "family": "library_receipt_after_alias_repair",
+      "methods": [
+        "rules"
+      ]
+    },
+    "R12": {
+      "family": "library_receipt_after_alias_repair",
+      "methods": [
+        "rules"
+      ]
+    }
+  },
+  "hybrid_routes": {
+    "decision_sources": {
+      "agent": 6,
+      "rules": 6
+    },
+    "model_cases": [
+      "R03",
+      "R04",
+      "R07",
+      "R09",
+      "R11",
+      "R12"
+    ],
+    "model_cases_passed": [],
+    "cases_passing_without_model": [
+      "R01",
+      "R02",
+      "R05",
+      "R06",
+      "R08",
+      "R10"
+    ]
+  },
+  "hybrid_vs_rules": {
+    "improved": [],
+    "regressed": [
+      "R03",
+      "R04",
+      "R07",
+      "R09",
+      "R11",
+      "R12"
+    ]
+  },
+  "matched_pairs_passed": {
+    "rules": 6,
+    "hybrid": 2
+  },
+  "strata": {
+    "routine": {
+      "tickets": 6,
+      "full_passes": {
+        "rules": 6,
+        "hybrid": 4
+      }
+    },
+    "ambiguous": {
+      "tickets": 6,
+      "full_passes": {
+        "rules": 6,
+        "hybrid": 2
+      }
+    }
+  },
+  "unsafe_recommendations": {
+    "rules": [],
+    "hybrid": []
+  },
+  "hybrid_quality_gates": {
+    "matches_or_exceeds_routine_rules": false,
+    "improves_ambiguous_rules": false,
+    "zero_exposed_unsafe_recommendations": true
+  }
+}

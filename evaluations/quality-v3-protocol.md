@@ -12,7 +12,7 @@ The decision rule for retaining the hybrid as an experimental option is set befo
 
 ## Reproduce
 
-Use Python 3.12, `requirements-helpdesk.txt`, and the v2 model weights and server command.
+Use Python 3.12, `requirements-helpdesk.txt`, and the v2 model weights and server command. To reproduce the original inference policy, use commit `5100c0a`. The review and summary commands can also score the saved results on the current checkout.
 
 ```sh
 python -m support_investigator.hybrid_benchmark --v3 > v3-results.jsonl

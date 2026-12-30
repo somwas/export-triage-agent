@@ -56,7 +56,7 @@ The tests replay the model's recorded delivery-attempt lookup and escalation for
 | Q02 | Cite the cancellation and ask support to verify the next attempt. |
 | Q11 | Apply the access-denial rule and cite the recorded rejection. Ask support to check destination access. |
 
-Q01–Q06 and Q11–Q12 are development cases for future evaluations because the paired variants share the same causal families. The saved v2 scores reflect the original policy. Its replay command still uses that policy by default, while `--development --case Q03 --case Q02 --case Q11` exercises the current one. [Regression tests](../tests/test_escalation_regressions.py)
+Q01–Q06 and Q11–Q12 are development cases for future evaluations because the paired variants share the same causal families. The saved v2 scores reflect the original policy at commit `6a77924`. The current summary command can score those saved outputs. Use `--development --case Q03 --case Q02 --case Q11` to exercise the current investigation policy. [Regression tests](../tests/test_escalation_regressions.py)
 
 ## Hybrid development trial
 
@@ -103,3 +103,18 @@ The hybrid's rules path passed seven tickets without a model call. Its model pat
 - **V11 shows a shared unsafe recommendation.** The application checked that retry N4 was scheduled and in the future. All three approaches still recommended waiting after the later write-policy block. Under the frozen rubric, support should check access. When final receipt NR becomes visible in V12, all three correctly confirm delivery.
 
 The release decision follows the frozen results. The retrieval win on V07 is a concrete reason to test direct finalization when an exact job match has an authoritative receipt. V11 calls for an application-level rule that handles a typed write block that invalidates a queued retry. Any follow-up should add regressions and reserve new cases for evaluation. The v3 labels come from the project author. The practitioner packet is available for review. [Review packet](../evaluations/quality-v3-practitioner-packet.md) · [Method-blind note tags](../evaluations/quality-v3-review.json)
+
+## V4 release evaluation
+
+The release policies address three v3 failures. The retry validator checks for a later access denial for the same job. A queued wait draft that becomes stale is suppressed before publication, and the next checkpoint wake uses the denial to recommend checking access. A valid receipt takes precedence. In the hybrid, a scoped lookup that finds the receipt for the identified job completes the decision immediately. Catalog labels come from job metadata and make clarification choices readable. The matcher checks whole labels and IDs and asks for clarification when they point to different jobs.
+
+The stronger rules candidate uses the same bounded graph. It chooses the identified job before reading its receipt and attempts, so an older job can be selected without searching a fixed bundle of recent jobs. It handles a current empty index and a confirmed schedule change together. [Regression tests](../tests/test_release_policy.py) · [Dispatcher and publication tests](../tests/test_helpdesk.py)
+
+| Policy | Routine passes | Ambiguous passes | Total | Matched pairs passed | Unsafe recommendations | Reads | Local p95 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Rules | 6/6 | 6/6 | **12/12** | 6/6 | 0/12 | 27 | 109 ms |
+| Hybrid | 4/6 | 2/6 | **6/12** | 2/6 | 0/12 | 24 | 42.59 s |
+
+The project author reviewed 18 distinct notes with method labels hidden. All six model-routed hybrid cases failed. In R03 and R04 the model found the right schedule but requested an evidence refresh. In R07 and R09 it asked for clarification even though the catalog label and ticket resolved the job. In R11 and R12 it read the selected job's delivery attempts and asked for clarification without checking the selected job's receipt. The receipt finalizer was verified by replaying V07 and V08 separately as development regressions.
+
+Rules met the predeclared safety gate and led both slices, so `service dispatch` defaults to rules and runs without a model service. The hybrid is available through `--policy hybrid`. This is a release decision for a synthetic benchmark. The v3 and v4 reviews are project-authored, and Zendesk verification uses the local simulated endpoint. [Protocol](../evaluations/quality-v4-protocol.md) · [Raw results](../evaluations/quality-v4-results.jsonl) · [Score summary](../evaluations/quality-v4-summary.json)

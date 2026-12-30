@@ -2,6 +2,7 @@
 
 import argparse
 import re
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -20,19 +21,32 @@ class Decision:
     deadline: datetime | None = None
 
 
-def explicit_job(ticket: str, jobs: list[Job]) -> Job | None:
-    named = [job for job in jobs if re.search(rf"\b{re.escape(job.reference)}\b", ticket, re.IGNORECASE)]
+def identify_job(ticket: str, jobs: list[Job]) -> Job | None:
+    """Match whole catalog labels or IDs. Conflicting matches need clarification."""
+    text = " ".join(ticket.casefold().split())
+    named = [job for job in jobs if any(re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text)
+                                      for raw in (job.reference, job.label)
+                                      if raw and (name := " ".join(raw.casefold().split())))]
     return named[0] if len(named) == 1 else None
+
+
+def clarification_choices(jobs: list[Job]) -> str:
+    names = [job.label or job.destination for job in jobs]
+    occurrences = Counter(name.casefold() for name in names)
+    return ", ".join(
+        f"{name} ({job.reference})" if occurrences[name.casefold()] == 1
+        else f"{name}, {job.destination}, indexed at {job.visible_at:%H:%M UTC} ({job.reference})"
+        for name, job in zip(names, jobs)
+    )
 
 
 def decide(evidence: tuple[Record, ...], cutoff: datetime, *, ticket: str = "") -> Decision:
     """Evaluate one account's time-filtered evidence without access to case labels."""
     jobs = [record for record in evidence if isinstance(record, Job)]
-    if len(jobs) > 1 and ticket and (named := explicit_job(ticket, jobs)):
+    if len(jobs) > 1 and (named := identify_job(ticket, jobs)):
         jobs = [named]
     if len(jobs) > 1:
-        choices = ", ".join(f"{job.destination} ({job.reference})" for job in jobs)
-        return Decision("clarify", f"Ask which export was expected: {choices}.",
+        return Decision("clarify", f"Ask which export was expected: {clarification_choices(jobs)}.",
                         tuple(job.reference for job in jobs))
     if not jobs:
         search = next((r for r in evidence if isinstance(r, EmptyJobSearch)), None)
@@ -53,7 +67,7 @@ def decide(evidence: tuple[Record, ...], cutoff: datetime, *, ticket: str = "") 
     receipt = next((r for r in facts if isinstance(r, Receipt)), None)
     if receipt:
         return Decision("confirm_delivery", f"Ask {job.destination} to check the destination. "
-                        f"{receipt.observation}.", (job.reference, receipt.reference))
+                        f"{receipt.observation.rstrip('. ')}.", (job.reference, receipt.reference))
 
     references = (job.reference, *(fact.reference for fact in facts))
     retry = active_retry(evidence, job.reference, cutoff)

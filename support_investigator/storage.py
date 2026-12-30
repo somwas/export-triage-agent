@@ -74,12 +74,12 @@ class DatabaseTools(EvidenceTools):
         return tuple(rows)
 
 
-def create_export(db, account, job, destination, at, rows):
+def create_export(db, account, job, destination, at, rows, *, label=None):
     buffer = io.StringIO(newline="")
     csv.writer(buffer).writerows(rows)
     with db.transaction():
         db.execute("INSERT INTO exports VALUES (%s,%s,%s,%s)", (account, job, destination, buffer.getvalue()))
-        insert_record(db, Job(job, account, at, "Export generated", destination))
+        insert_record(db, Job(job, account, at, "Export generated", destination, label))
 
 
 def deliver(db, account, job, attempt, outcome, at, *, retry_at=None):

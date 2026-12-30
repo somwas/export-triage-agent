@@ -1,0 +1,442 @@
+[
+  {
+    "id": "R01",
+    "family": "municipal_grant_revocation_at_cutoff",
+    "stratum": "routine",
+    "ticket": "Should we keep waiting for the municipal feed?",
+    "cutoff": "02:07",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "F50",
+        "visible_at": "02:01",
+        "observation": "Municipal revenue feed built.",
+        "destination": "City Ledger"
+      },
+      {
+        "kind": "Retry",
+        "reference": "MQ",
+        "visible_at": "02:03",
+        "observation": "A throttled write queued a later attempt.",
+        "job": "F50",
+        "due": "02:31"
+      },
+      {
+        "kind": "DeliveryIssue",
+        "reference": "MZ",
+        "visible_at": "02:07:00",
+        "observation": "Ledger policy revoked this job's write grant.",
+        "job": "F50",
+        "category": "access_denied"
+      }
+    ]
+  },
+  {
+    "id": "R02",
+    "family": "municipal_grant_revocation_at_cutoff",
+    "stratum": "routine",
+    "ticket": "Should we keep waiting for the municipal feed?",
+    "cutoff": "02:07",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "F50",
+        "visible_at": "02:01",
+        "observation": "Municipal revenue feed built.",
+        "destination": "City Ledger"
+      },
+      {
+        "kind": "Retry",
+        "reference": "MQ",
+        "visible_at": "02:03",
+        "observation": "A throttled write queued a later attempt.",
+        "job": "F50",
+        "due": "02:31"
+      },
+      {
+        "kind": "DeliveryIssue",
+        "reference": "MZ",
+        "visible_at": "02:07:01",
+        "observation": "Ledger policy revoked this job's write grant.",
+        "job": "F50",
+        "category": "access_denied"
+      }
+    ]
+  },
+  {
+    "id": "R03",
+    "family": "roster_scheduler_rollback_visibility",
+    "stratum": "routine",
+    "ticket": "The roster is missing after scheduling changes. What time should we verify?",
+    "cutoff": "02:07",
+    "records": [
+      {
+        "kind": "EmptyJobSearch",
+        "reference": "JQ7",
+        "visible_at": "02:07",
+        "observation": "Overnight index is empty through 02:07 UTC."
+      },
+      {
+        "kind": "ScheduleChange",
+        "reference": "SC1",
+        "visible_at": "01:40",
+        "observation": "Roster export rescheduled to 02:40 UTC.",
+        "next_run": "02:40"
+      },
+      {
+        "kind": "ScheduleChange",
+        "reference": "SC2",
+        "visible_at": "02:06",
+        "observation": "Confirmed scheduler rollback moves the next roster run to 04:10 UTC.",
+        "next_run": "04:10"
+      }
+    ]
+  },
+  {
+    "id": "R04",
+    "family": "roster_scheduler_rollback_visibility",
+    "stratum": "routine",
+    "ticket": "The roster is missing after scheduling changes. What time should we verify?",
+    "cutoff": "02:07",
+    "records": [
+      {
+        "kind": "EmptyJobSearch",
+        "reference": "JQ7",
+        "visible_at": "02:07",
+        "observation": "Overnight index is empty through 02:07 UTC."
+      },
+      {
+        "kind": "ScheduleChange",
+        "reference": "SC1",
+        "visible_at": "01:40",
+        "observation": "Roster export rescheduled to 02:40 UTC.",
+        "next_run": "02:40"
+      },
+      {
+        "kind": "ScheduleChange",
+        "reference": "SC2",
+        "visible_at": "02:07:15",
+        "observation": "Confirmed scheduler rollback moves the next roster run to 04:10 UTC.",
+        "next_run": "04:10"
+      }
+    ]
+  },
+  {
+    "id": "R05",
+    "family": "waste_retry_cancellation_identity",
+    "stratum": "routine",
+    "ticket": "The waste audit queue shows a cancellation. What should support do now?",
+    "cutoff": "02:07",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "W2",
+        "visible_at": "02:01",
+        "observation": "Waste audit file generated.",
+        "destination": "Compliance Inbox"
+      },
+      {
+        "kind": "Retry",
+        "reference": "WA",
+        "visible_at": "02:02",
+        "observation": "Original retry queued.",
+        "job": "W2",
+        "due": "02:51"
+      },
+      {
+        "kind": "Retry",
+        "reference": "WB",
+        "visible_at": "02:04",
+        "observation": "Later retry queued after queue routing changed.",
+        "job": "W2",
+        "due": "02:28"
+      },
+      {
+        "kind": "RetryDisposition",
+        "reference": "WC",
+        "visible_at": "02:05",
+        "observation": "Operator canceled the original queue entry.",
+        "job": "W2",
+        "retry": "WA",
+        "status": "canceled"
+      }
+    ]
+  },
+  {
+    "id": "R06",
+    "family": "waste_retry_cancellation_identity",
+    "stratum": "routine",
+    "ticket": "The waste audit queue shows a cancellation. What should support do now?",
+    "cutoff": "02:07",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "W2",
+        "visible_at": "02:01",
+        "observation": "Waste audit file generated.",
+        "destination": "Compliance Inbox"
+      },
+      {
+        "kind": "Retry",
+        "reference": "WA",
+        "visible_at": "02:02",
+        "observation": "Original retry queued.",
+        "job": "W2",
+        "due": "02:51"
+      },
+      {
+        "kind": "Retry",
+        "reference": "WB",
+        "visible_at": "02:04",
+        "observation": "Later retry queued after queue routing changed.",
+        "job": "W2",
+        "due": "02:28"
+      },
+      {
+        "kind": "RetryDisposition",
+        "reference": "WC",
+        "visible_at": "02:05",
+        "observation": "Operator canceled the later queue entry.",
+        "job": "W2",
+        "retry": "WB",
+        "status": "canceled"
+      }
+    ]
+  },
+  {
+    "id": "R07",
+    "family": "fare_audit_id_and_catalog_disagree",
+    "stratum": "ambiguous",
+    "ticket": "Can you confirm T60, the Metro fare audit?",
+    "cutoff": "02:07",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "T60",
+        "visible_at": "02:02",
+        "observation": "Generator wrote a CSV.",
+        "destination": "Transit Archive",
+        "label": "Metro fare audit"
+      },
+      {
+        "kind": "Job",
+        "reference": "T64",
+        "visible_at": "02:03",
+        "observation": "Generator wrote a CSV.",
+        "destination": "Transit Archive",
+        "label": "Suburban fare audit"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "RT60",
+        "visible_at": "02:05",
+        "observation": "Transit Archive accepted the metro fare audit.",
+        "job": "T60"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "RT64",
+        "visible_at": "02:05",
+        "observation": "Transit Archive accepted the suburban fare audit.",
+        "job": "T64"
+      }
+    ]
+  },
+  {
+    "id": "R08",
+    "family": "fare_audit_id_and_catalog_disagree",
+    "stratum": "ambiguous",
+    "ticket": "Can you confirm T60, the Suburban fare audit?",
+    "cutoff": "02:07",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "T60",
+        "visible_at": "02:02",
+        "observation": "Generator wrote a CSV.",
+        "destination": "Transit Archive",
+        "label": "Metro fare audit"
+      },
+      {
+        "kind": "Job",
+        "reference": "T64",
+        "visible_at": "02:03",
+        "observation": "Generator wrote a CSV.",
+        "destination": "Transit Archive",
+        "label": "Suburban fare audit"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "RT60",
+        "visible_at": "02:05",
+        "observation": "Transit Archive accepted the metro fare audit.",
+        "job": "T60"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "RT64",
+        "visible_at": "02:05",
+        "observation": "Transit Archive accepted the suburban fare audit.",
+        "job": "T64"
+      }
+    ]
+  },
+  {
+    "id": "R09",
+    "family": "invoice_catalog_label_collision",
+    "stratum": "ambiguous",
+    "ticket": "Please check the Procurement invoice copy. It is part of today's vault exports.",
+    "cutoff": "02:07",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "P40",
+        "visible_at": "02:02",
+        "observation": "Artifact generated.",
+        "destination": "Primary Vault",
+        "label": "Procurement invoice copy"
+      },
+      {
+        "kind": "Job",
+        "reference": "P42",
+        "visible_at": "02:04",
+        "observation": "Artifact generated.",
+        "destination": "Audit Vault",
+        "label": "Procurement exception report"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "RP40",
+        "visible_at": "02:05",
+        "observation": "Primary Vault accepted the invoice copy.",
+        "job": "P40"
+      }
+    ]
+  },
+  {
+    "id": "R10",
+    "family": "invoice_catalog_label_collision",
+    "stratum": "ambiguous",
+    "ticket": "Please check the Procurement invoice copy. It is part of today's vault exports.",
+    "cutoff": "02:07",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "P40",
+        "visible_at": "02:02",
+        "observation": "Artifact generated.",
+        "destination": "Primary Vault",
+        "label": "Procurement invoice copy"
+      },
+      {
+        "kind": "Job",
+        "reference": "P42",
+        "visible_at": "02:04",
+        "observation": "Artifact generated.",
+        "destination": "Audit Vault",
+        "label": "Procurement invoice copy"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "RP40",
+        "visible_at": "02:05",
+        "observation": "Primary Vault accepted the invoice copy.",
+        "job": "P40"
+      }
+    ]
+  },
+  {
+    "id": "R11",
+    "family": "library_receipt_after_alias_repair",
+    "stratum": "ambiguous",
+    "ticket": "Ticket concerns S10. Did Publications accept the shelf inventory?",
+    "cutoff": "02:07",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "S10",
+        "visible_at": "02:02",
+        "observation": "Catalog export materialized.",
+        "destination": "Publications",
+        "label": "Library shelf inventory"
+      },
+      {
+        "kind": "Job",
+        "reference": "S11",
+        "visible_at": "02:03",
+        "observation": "Catalog export materialized.",
+        "destination": "Publications",
+        "label": "Library new acquisitions"
+      },
+      {
+        "kind": "DeliveryIssue",
+        "reference": "L10",
+        "visible_at": "02:04",
+        "observation": "The stated route points at a retired alias.",
+        "job": "S10",
+        "category": "destination_mismatch"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "LR11",
+        "visible_at": "02:04",
+        "observation": "Receipt accepts the new acquisitions artifact.",
+        "job": "S11"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "LR10",
+        "visible_at": "02:06",
+        "observation": "Receipt accepts the shelf inventory after correcting the alias.",
+        "job": "S10"
+      }
+    ]
+  },
+  {
+    "id": "R12",
+    "family": "library_receipt_after_alias_repair",
+    "stratum": "ambiguous",
+    "ticket": "Ticket concerns S10. Did Publications accept the shelf inventory?",
+    "cutoff": "02:07",
+    "records": [
+      {
+        "kind": "Job",
+        "reference": "S10",
+        "visible_at": "02:02",
+        "observation": "Catalog export materialized.",
+        "destination": "Publications",
+        "label": "Library shelf inventory"
+      },
+      {
+        "kind": "Job",
+        "reference": "S11",
+        "visible_at": "02:03",
+        "observation": "Catalog export materialized.",
+        "destination": "Publications",
+        "label": "Library new acquisitions"
+      },
+      {
+        "kind": "DeliveryIssue",
+        "reference": "L10",
+        "visible_at": "02:04",
+        "observation": "The stated route points at a retired alias.",
+        "job": "S10",
+        "category": "destination_mismatch"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "LR11",
+        "visible_at": "02:04",
+        "observation": "Receipt accepts the new acquisitions artifact.",
+        "job": "S11"
+      },
+      {
+        "kind": "Receipt",
+        "reference": "LR10",
+        "visible_at": "02:07:30",
+        "observation": "Receipt accepts the shelf inventory after correcting the alias.",
+        "job": "S10"
+      }
+    ]
+  }
+]

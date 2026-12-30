@@ -13,6 +13,8 @@ from .helpdesk import Dispatcher, Publisher, initialize_helpdesk, persist_clarif
 from .zendesk import Zendesk, verify_signature
 from .telemetry import configure_tracing, record, span
 
+DEFAULT_DISPATCH_POLICY = "rules"
+
 
 class TicketEvent(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
@@ -77,10 +79,14 @@ def main():
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("init", "api", "dispatch", "publish", "kafka-init", "relay", "consume"))
-    parser.add_argument("--hybrid", action="store_true", help="Try deterministic evidence rules before model intake")
+    policy = parser.add_mutually_exclusive_group()
+    policy.add_argument("--policy", choices=("rules", "hybrid", "agent"),
+                        help=f"Select a dispatch investigation policy (default: {DEFAULT_DISPATCH_POLICY})")
+    policy.add_argument("--hybrid", dest="policy", action="store_const", const="hybrid",
+                        help="Use the hybrid dispatch policy")
     args = parser.parse_args()
-    if args.hybrid and args.mode != "dispatch":
-        parser.error("--hybrid requires dispatch")
+    if args.policy and args.mode != "dispatch":
+        parser.error("Investigation policy requires dispatch")
     configure_tracing(args.mode)
     bootstrap = os.getenv("TRIAGE_KAFKA_BOOTSTRAP_SERVERS")
     topic = os.getenv("TRIAGE_KAFKA_TOPIC", "export.delivery.v1")
@@ -118,9 +124,13 @@ def main():
             from .local_model import tool_model
             from .waiting import WaitingWorker
 
-            model = tool_model(os.environ["TRIAGE_MODEL"], port=int(os.getenv("TRIAGE_MODEL_PORT", "18080")),
-                               proposals=True)
-            worker = WaitingWorker(db, model, prefetch_jobs=True, hybrid=args.hybrid)
+            selected = args.policy or DEFAULT_DISPATCH_POLICY
+            model = None
+            if selected != "rules":
+                model = tool_model(os.environ["TRIAGE_MODEL"], port=int(os.getenv("TRIAGE_MODEL_PORT", "18080")),
+                                   proposals=True)
+            worker = WaitingWorker(db, model, prefetch_jobs=True, hybrid=selected == "hybrid",
+                                   rules_only=selected == "rules")
             dispatcher = Dispatcher(worker, poll_delivery=not bootstrap)
             while True:
                 dispatcher.tick()

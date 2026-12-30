@@ -41,7 +41,8 @@ class HybridTests(unittest.TestCase):
         ])
         run = self.run_case("H06", model)
         self.assertEqual(run.decision.action, "confirm_delivery")
-        self.assertEqual(run.decision_source, "agent")
+        self.assertEqual(run.decision_source, "guard")
+        model.assert_called_once()
         self.assertEqual(run.trace[-1].source, "model")
         self.assertEqual(run.trace[-1].call, ToolCall("get_delivery_receipt", "J1"))
         self.assertEqual(len(model.call_args_list[0].args[3]), 1)
@@ -66,17 +67,17 @@ class HybridTests(unittest.TestCase):
         self.assertEqual(run.stop_reason, "invalid_decision")
         self.assertEqual(run.decision_source, "handoff")
 
-    def test_conflicting_retry_and_access_denial_reach_the_model(self):
+    def test_a_later_access_denial_invalidates_pending_retry(self):
         records = (
             Job("J1", "Atlas", case_time("02:03"), "CSV generated", "Finance"),
             Retry("P1", "Atlas", case_time("02:04"), "Retry scheduled", "J1", case_time("02:19")),
             DeliveryIssue("A1", "Atlas", case_time("02:05"), "Destination rejected access", "J1", "access_denied"),
         )
-        model = Mock(return_value=proposal("check_access", "A1"))
+        model = Mock(side_effect=AssertionError("The access denial resolves this case"))
         run = investigate("What should we do?", FixtureTools(records, "Atlas", case_time("02:06")),
                           model, hybrid=True)
-        model.assert_called_once()
-        self.assertEqual(run.decision_source, "agent")
+        model.assert_not_called()
+        self.assertEqual(run.decision_source, "rules")
         self.assertEqual(run.decision.action, "check_access")
         self.assertEqual([step.source for step in run.trace], ["prefetch", "rules", "rules"])
 

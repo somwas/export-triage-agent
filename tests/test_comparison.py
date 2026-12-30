@@ -31,7 +31,7 @@ class RecordedRunTests(unittest.TestCase):
                     self.assertNotIn("single_call", row)
                     continue
                 try:
-                    prediction = decode_decision(row["raw"], records, cutoff)
+                    prediction = decode_decision(row["raw"], records, cutoff, verify_retry=False)
                 except (ValueError, KeyError, TypeError) as exc:
                     self.assertEqual(row["model_errors"], [str(exc)])
                 else:

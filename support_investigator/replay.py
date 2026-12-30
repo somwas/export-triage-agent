@@ -22,6 +22,7 @@ def snapshot(records: tuple[Record, ...], account: str, as_of: datetime) -> tupl
 @dataclass(frozen=True)
 class Job(Record):
     destination: str
+    label: str | None = None
 
 
 @dataclass(frozen=True)
@@ -54,16 +55,25 @@ class RetryDisposition(DeliveryFact):
             raise ValueError("Invalid retry disposition")
 
 
+def access_block(evidence: tuple[Record, ...], job: str, since: datetime, cutoff: datetime) -> DeliveryIssue | None:
+    return max((r for r in evidence if isinstance(r, DeliveryIssue) and r.job == job
+                and r.category == "access_denied" and since <= r.visible_at <= cutoff),
+               key=lambda r: (r.visible_at, r.reference), default=None)
+
+
 def active_retry(evidence: tuple[Record, ...], job: str, cutoff: datetime) -> Retry | None:
     facts = [r for r in evidence if isinstance(r, DeliveryFact) and r.job == job and r.visible_at <= cutoff]
     retry = max((r for r in facts if isinstance(r, Retry)),
                 key=lambda r: (r.visible_at, r.reference), default=None)
     if retry is None or retry.due <= cutoff:
         return None
+    facts = [r for r in facts if r.account == retry.account]
     if any(isinstance(r, Receipt) for r in facts):
         return None
     if any(isinstance(r, RetryDisposition) and r.retry == retry.reference
-           and r.account == retry.account and r.visible_at >= retry.visible_at for r in facts):
+           and r.visible_at >= retry.visible_at for r in facts):
+        return None
+    if access_block(tuple(facts), job, retry.visible_at, cutoff):
         return None
     return retry
 

@@ -10,10 +10,10 @@ from urllib.error import HTTPError, URLError
 
 from langgraph.graph import END, START, StateGraph
 
-from .baseline import Decision, decide, explicit_job
+from .baseline import Decision, decide, identify_job
 from .decision_contract import decode_investigation_decision
 from .evidence import EvidenceTools
-from .replay import (DeliveryFact, DeliveryIssue, GenerationFailure, Job, Receipt, Record, Retry,
+from .replay import (DeliveryFact, DeliveryIssue, EmptyJobSearch, GenerationFailure, Job, Receipt, Record, Retry,
                      RetryDisposition, active_retry, snapshot)
 from .single_call import evidence_json
 from .telemetry import record
@@ -65,12 +65,13 @@ class State(TypedDict, total=False):
 def investigate(
     ticket: str,
     tools: EvidenceTools,
-    model: Model,
+    model: Model | None,
     *,
     max_lookups: int = 4,
     prefetch_jobs: bool = False,
     verify_escalation: bool = True,
     hybrid: bool = False,
+    rules_only: bool = False,
     evidence_bytes: int = 4096,
     timeout: float = 90,
     clock: Callable[[], float] = monotonic,
@@ -78,11 +79,15 @@ def investigate(
     """Run a single decision; the caller supplies trusted account and time scope."""
     if max_lookups < 0 or evidence_bytes < 0 or timeout <= 0:
         raise ValueError("Investigation limits must be positive (zero lookups or evidence allowed)")
+    if rules_only and hybrid:
+        raise ValueError("Choose one investigation policy")
     cutoff = tools.cutoff
     expires_at = clock() + timeout
-    prefetch_jobs = prefetch_jobs or hybrid
+    rules_first = hybrid or rules_only
+    prefetch_jobs = prefetch_jobs or rules_first
 
     def choose(state: State) -> State:
+        assert model is not None
         remaining = expires_at - clock()
         if remaining <= 0:
             return {"stop_reason": "timeout"}
@@ -150,7 +155,17 @@ def investigate(
         ], default=str).encode()
         if len(encoded) > evidence_bytes:
             return {"stop_reason": "evidence_budget"}
-        return {"trace": trace, "evidence": evidence}
+        update: State = {"trace": trace, "evidence": evidence}
+        if hybrid and source == "model" and call.name == "get_delivery_receipt":
+            jobs = [r for r in evidence if isinstance(r, Job)]
+            target = jobs[0] if len(jobs) == 1 else identify_job(ticket, jobs)
+            if target and target.reference == call.job and any(
+                isinstance(r, Receipt) and r.job == target.reference for r in batch
+            ):
+                decision = decide(evidence, cutoff, ticket=ticket)
+                if decision.action == "confirm_delivery":
+                    return {**update, "decision": decision, "decision_source": "guard", "stop_reason": "decision"}
+        return update
 
     def verify_delivery_evidence(state: State, job: Job, *, source: str) -> State:
         for name in ("get_delivery_receipt", "get_delivery_attempts"):
@@ -166,19 +181,26 @@ def investigate(
         return state
 
     def review_rules(state: State) -> State:
-        jobs = [r for r in state["evidence"] if isinstance(r, Job)]
-        if len(jobs) != 1:
-            return {}
-        job = jobs[0]
-        if not isinstance(job, GenerationFailure):
-            state = verify_delivery_evidence(state, job, source="rules")
-            if state.get("stop_reason"):
-                return state
         evidence = state["evidence"]
-        decision = decide(evidence, cutoff)
-        if decision.action in {"confirm_delivery", "inspect_generation"}:
+        jobs = [r for r in evidence if isinstance(r, Job)]
+        job = jobs[0] if len(jobs) == 1 else identify_job(ticket, jobs)
+        if rules_only and not jobs and any(isinstance(r, EmptyJobSearch) and r.visible_at == cutoff for r in evidence):
+            state = {**state, **lookup({**state, "selection": ToolCall("get_schedule_history")}, source="rules")}
+        if hybrid and len(jobs) > 1 and job is None and all(r.label for r in jobs):
+            decision = decide(evidence, cutoff, ticket=ticket)
+            return {**state, "decision": decision, "decision_source": "rules", "stop_reason": "decision"}
+        if hybrid and len(jobs) != 1:
+            return {}
+        if job and not isinstance(job, GenerationFailure):
+            state = verify_delivery_evidence(state, job, source="rules")
+        if state.get("stop_reason"):
+            return state
+        evidence = state["evidence"]
+        decision = decide(evidence, cutoff, ticket=ticket)
+        if rules_only or decision.action in {"confirm_delivery", "inspect_generation"}:
             return {**state, "decision": decision, "decision_source": "rules", "stop_reason": "decision"}
 
+        assert job is not None
         facts = [r for r in evidence if isinstance(r, DeliveryFact) and r.job == job.reference]
         categories = {r.category for r in facts if isinstance(r, DeliveryIssue)}
         if len(categories) + bool(active_retry(evidence, job.reference, cutoff)) > 1:
@@ -197,15 +219,16 @@ def investigate(
             return {"stop_reason": "invalid_decision"}
         evidence = state["evidence"]
         jobs = [r for r in evidence if isinstance(r, Job)]
-        if hybrid and len(jobs) > 1 and decision.action in JOB_ACTIONS:
-            job = explicit_job(ticket, jobs)
+        compact = "deadline" not in json.loads(state["selection"])
+        if (hybrid or compact) and len(jobs) > 1 and decision.action in JOB_ACTIONS:
+            job = identify_job(ticket, jobs)
             if job is None:
                 return {"stop_reason": "ambiguous_job"}
             cited_jobs = {r.reference if isinstance(r, Job) else r.job for r in evidence
                           if isinstance(r, (Job, DeliveryFact)) and r.reference in decision.references}
             if cited_jobs != {job.reference}:
                 return {"stop_reason": "invalid_decision"}
-        if verify_escalation and decision.action == "escalate" and "deadline" not in json.loads(state["selection"]):
+        if verify_escalation and decision.action == "escalate" and compact:
             if len(jobs) == 1 and not isinstance(jobs[0], GenerationFailure):
                 state = verify_delivery_evidence(state, jobs[0], source="guard")
                 if state.get("stop_reason"):
@@ -234,10 +257,10 @@ def investigate(
     graph.add_node("handoff", handoff)
     graph.add_edge(START, "lookup" if prefetch_jobs else "choose")
     graph.add_conditional_edges("choose", route, ["lookup", "validate", "handoff"])
-    if hybrid:
+    if rules_first:
         def after_lookup(state: State) -> str:
             if state.get("stop_reason"):
-                return "handoff"
+                return finish_route(state)
             return "rules" if state["trace"][-1].source == "prefetch" else "choose"
 
         def after_rules(state: State) -> str:
@@ -246,7 +269,7 @@ def investigate(
             return finish_route(state)
 
         graph.add_node("rules", review_rules)
-        graph.add_conditional_edges("lookup", after_lookup, ["handoff", "rules", "choose"])
+        graph.add_conditional_edges("lookup", after_lookup, [END, "handoff", "rules", "choose"])
         graph.add_conditional_edges("rules", after_rules, ["handoff", END, "choose"])
     else:
         graph.add_conditional_edges("lookup", lambda s: "handoff" if s.get("stop_reason") else "choose",
@@ -256,6 +279,6 @@ def investigate(
     initial: State = {"trace": (), "evidence": ()}
     if prefetch_jobs:
         initial["selection"] = ToolCall("find_export_jobs")
-    state = graph.compile().invoke(initial, {"recursion_limit": 2 * max_lookups + 5 + int(hybrid)})
+    state = graph.compile().invoke(initial, {"recursion_limit": 2 * max_lookups + 5 + int(rules_first)})
     return Investigation(state["decision"], state["evidence"], state["trace"], state["stop_reason"],
                          state.get("decision_source", "agent"))

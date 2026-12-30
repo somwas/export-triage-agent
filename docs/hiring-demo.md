@@ -74,6 +74,8 @@ Open V07 in the raw v3 trace. The ticket names C17, and the model chooses its re
 
 Across v3, the hybrid used 33 evidence reads versus 56 for fixed input. It matched rules at 6/6 routine passes and scored 1/6 on ambiguous cases, compared with 2/6 for rules. V11 exposed the same unsafe wait recommendation in all three approaches. The hybrid remains opt-in. [Raw v3 trace](../evaluations/quality-v3-results.jsonl) · [V3 results and limitations](quality-improvement.md#v3-frozen-benchmark)
 
+The v4 follow-up makes V11 and V12 paired regressions. Once an access block is visible, support gets a check-access instruction. If the receipt is visible, support gets confirmation. The V07 and V08 replays verify that the receipt can finalize the decision without another model turn. On fresh v4 cases, the rules dispatcher passed 12/12 and the hybrid passed 6/12. Use this to explain the default selection and the value of keeping the model path measurable. [V4 release decision](quality-improvement.md#v4-release-evaluation)
+
 ## Freshness and recovery to demonstrate
 
 Use D02 to explain when advice expires. At 02:06 the draft advises waiting for a retry due at 02:10 UTC. At the deadline the system rechecks the delivery store. A receipt already committed there can resolve the case before the notification reaches the worker. If the result remains unknown at the deadline, the case escalates. The publisher rechecks the case revision and suppresses a queued wait draft if its deadline is past or a terminal result is available.
@@ -112,13 +114,13 @@ The model chooses among bounded read-only lookups. Application code verifies the
 | 3–4 · Operational evidence and baselines | [PostgreSQL evidence path and first evaluation](../README.md#exercise-the-postgresql-evidence-path) |
 | 5–6 · Bounded agent and durable waiting | [Agent replay](../README.md#run-the-bounded-langgraph-agent) and [restart test](../README.md#verify-durable-waiting) |
 | 7–8 · Helpdesk integration and recovery | [Kafka replay and OpenTelemetry trace](kafka-tracing.md), [race and timing results](recovery-and-timing.md), and [Zendesk sandbox instructions](zendesk-sandbox.md) |
-| 9 · Held-out evaluation | [Frozen 30-ticket benchmark](heldout-evaluation.md), [18-ticket follow-up](quality-improvement.md), and [12-ticket v3 benchmark](quality-improvement.md#v3-frozen-benchmark) |
+| 9 · Held-out evaluation | [Frozen 30-ticket benchmark](heldout-evaluation.md), [18-ticket follow-up](quality-improvement.md), [12-ticket v3 benchmark](quality-improvement.md#v3-frozen-benchmark), and [v4 release evaluation](quality-improvement.md#v4-release-evaluation) |
 | 10 · Hiring demo | The three replays and failure reproduction above |
 
 **Résumé wording supported by the artifacts**
 
 > Built a LangGraph support investigator with account-scoped evidence tools and Kafka-triggered resumption from PostgreSQL checkpoints. Verified one terminal decision and one simulated Zendesk note across duplicate delivery and consumer restart.
 >
-> Built a paired benchmark for missing-export triage. On 12 synthetic tickets, the hybrid passed all six routine cases and used 33 total evidence reads versus 56 for fixed input. Traced why the fallback failed on ambiguous cases and kept the candidate opt-in.
+> Built a paired benchmark for missing-export triage. Turned a stale retry and a missed receipt into regressions. Selected deterministic dispatch after rules passed 12/12 fresh synthetic cases versus 6/12 for the hybrid.
 
 The benchmark does not estimate support time saved or production accuracy. Local timing used a simulated Zendesk endpoint. A live Zendesk sandbox run requires authorized configuration.

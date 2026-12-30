@@ -77,6 +77,16 @@ class DatabaseContract(unittest.TestCase):
         self.assertEqual(tools.get_delivery_receipt("E17"), ())
         self.assertEqual(self.db.execute("SELECT outcome FROM outbox").fetchall(), [("rejected",)])
 
+    def test_catalog_label_round_trips_and_old_job_payload_still_loads(self):
+        from support_investigator.storage import DatabaseTools, create_export
+
+        start = case_time("02:03")
+        create_export(self.db, "Atlas", "NL", "Archive", start, [["id"]], label="APAC invoice")
+        create_export(self.db, "Atlas", "OLD", "Archive", start, [["id"]])
+        self.db.execute("UPDATE evidence SET payload=payload - 'label' WHERE reference='OLD'")
+        jobs = DatabaseTools(self.db, "Atlas", start).find_export_jobs()
+        self.assertEqual({job.reference: job.label for job in jobs}, {"NL": "APAC invoice", "OLD": None})
+
     def test_rollback_leaves_no_attempt_or_receipt_visible_to_tools(self):
         from support_investigator.storage import DatabaseTools, create_export, deliver
         start = case_time("02:05")

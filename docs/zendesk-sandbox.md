@@ -17,7 +17,7 @@ Configure these variables in the respective processes. Use sandbox accounts and 
 | Process | Configuration |
 |---|---|
 | API | `TRIAGE_DSN`, the webhook signing secret as `ZENDESK_WEBHOOK_SECRET`, and a JSON map from Zendesk organization IDs to export accounts as `ZENDESK_ORGANIZATIONS`, for example `{"712":"Atlas"}` |
-| Dispatch | `TRIAGE_DSN`, the local llama.cpp model alias as `TRIAGE_MODEL`, and optionally `TRIAGE_MODEL_PORT` (default 18080). Start llama.cpp with native tool calling as shown in the README. |
+| Dispatch | `TRIAGE_DSN`. Model-driven policies also use `TRIAGE_MODEL` and optionally `TRIAGE_MODEL_PORT` (default 18080). |
 | Publisher | `TRIAGE_DSN`, `ZENDESK_SUBDOMAIN`, `ZENDESK_EMAIL`, and `ZENDESK_API_TOKEN` for a sandbox user who can add internal notes |
 
 Run each mode in its own process.
@@ -28,7 +28,7 @@ Run each mode in its own process.
 .venv/bin/python -m support_investigator.service publish
 ```
 
-Use `dispatch --hybrid` to try rules-first investigation in the sandbox. The dispatcher still needs a configured model because unresolved cases use LangGraph's model-driven lookups. [Development trial](quality-improvement.md#hybrid-development-trial)
+The dispatcher defaults to bounded deterministic rules and starts with the database connection alone. Use `dispatch --policy hybrid` or its `--hybrid` alias for the experimental model fallback. Start llama.cpp with native tool calling for that mode. [Release evaluation](quality-improvement.md#v4-release-evaluation)
 
 ## Send one sandbox ticket
 

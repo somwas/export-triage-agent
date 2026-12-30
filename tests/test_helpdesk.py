@@ -3,7 +3,8 @@ import hmac
 import json
 import os
 import unittest
-from unittest.mock import Mock
+from datetime import datetime, timezone
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
 from support_investigator.retry_case import case_time
@@ -283,3 +284,53 @@ class HelpdeskFlowTests(unittest.TestCase):
         self.publisher.tick()
         self.provider.post_private.assert_not_called()
         self.assertEqual(self.db.execute("SELECT status FROM helpdesk_publications").fetchone()[0], "superseded")
+
+    def test_access_block_supersedes_queued_wait_and_checkpoint_recovers(self):
+        from support_investigator.helpdesk import Dispatcher
+        from support_investigator.replay import DeliveryIssue
+        from support_investigator.storage import insert_record
+        from support_investigator.waiting import WaitingWorker
+
+        worker = WaitingWorker(self.db, None, rules_only=True, now=lambda: self.now)
+        dispatcher = Dispatcher(worker)
+        self.assertEqual(self.webhook().status_code, 202)
+        dispatcher.tick()
+        self.assertEqual(worker.history("Atlas", "42")[0].decision.action, "wait")
+        self.now = case_time("02:07")
+        insert_record(self.db, DeliveryIssue("policy", "Atlas", self.now, "Write grant revoked",
+                                             "E17", "access_denied"))
+        self.publisher.tick()
+        self.provider.post_private.assert_not_called()
+
+        self.now = case_time("02:10")
+        dispatcher.tick()
+        self.provider.post_private.return_value = 123
+        self.publisher.tick()
+        self.publisher.tick()
+        self.provider.post_private.assert_called_once()
+        self.assertIn("check access", self.provider.post_private.call_args.args[2])
+        self.assertEqual([r.decision.action for r in worker.history("Atlas", "42")], ["wait", "check_access"])
+        self.assertEqual(worker.history("Atlas", "42")[-1].decision.references, ("policy",))
+
+    def test_default_dispatch_command_uses_rules_with_no_model_configured(self):
+        from psycopg.conninfo import make_conninfo
+
+        from support_investigator.service import main
+        from support_investigator.storage import create_export, deliver
+
+        self.now = datetime.now(timezone.utc)
+        create_export(self.db, "Atlas", "TODAY", "Finance", self.now, [["id"]], label="Reconciliation audit")
+        deliver(self.db, "Atlas", "TODAY", "A1", "success", self.now)
+        self.assertEqual(self.webhook(description="Was the Reconciliation audit accepted?").status_code, 202)
+
+        dsn = make_conninfo(os.environ["TRIAGE_TEST_DSN"], options=f"-c search_path={self.schema}")
+        with (patch("sys.argv", ["service", "dispatch"]), patch("logging.basicConfig"),
+              patch.dict(os.environ, {"TRIAGE_DSN": dsn}, clear=True),
+              patch("support_investigator.service.time", Mock(sleep=Mock(side_effect=StopIteration)))):
+            with self.assertRaises(StopIteration):
+                main()
+
+        review = self.worker.history("Atlas", "42")
+        self.assertEqual(len(review), 1)
+        self.assertEqual(review[0].decision.action, "confirm_delivery")
+        self.assertIn("TODAY/A1/receipt", review[0].decision.references)
